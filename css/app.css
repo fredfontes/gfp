@@ -1,0 +1,17 @@
+:root {
+  --md-sys-color-primary: #1a73e8;
+  --md-sys-color-surface: #fdfbff;
+  font-family: Roboto, system-ui, sans-serif;
+}
+body { margin: 0; background: var(--md-sys-color-surface); color: #1b1b1f; }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px 24px; background: #e8f0fe; }
+.privacy { color: #44474e; flex: 1; text-align: right; }
+main { max-width: 960px; margin: 24px auto; padding: 0 16px; display: grid; gap: 24px; }
+.dropzone { border: 2px dashed #747780; border-radius: 28px; padding: 40px 16px; text-align: center; display: grid; gap: 8px; justify-items: center; transition: background .15s; }
+.dropzone.over { background: #d3e3fd; border-color: var(--md-sys-color-primary); }
+.big { font-size: 48px; color: var(--md-sys-color-primary); }
+.card { background: #f1f3f9; border-radius: 16px; padding: 16px; }
+.row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #e0e2ec; }
+.neg { color: #1e8e3e; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.status p { margin: 4px 0; }

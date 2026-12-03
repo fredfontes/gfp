@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GFP - Gestor Financeiro</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#1a73e8">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="GFP">
+  <link rel="stylesheet" href="./css/app.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined">
+  <script type="module">
+    import 'https://esm.run/@material/web/all.js';
+    import {styles as typescaleStyles} from 'https://esm.run/@material/web/typography/md-typescale-styles.js';
+    document.adoptedStyleSheets.push(typescaleStyles.styleSheet);
+  </script>
+  <script type="module" src="./js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <span class="md-typescale-title-large">GFP</span>
+    <span class="privacy md-typescale-body-small">Seus arquivos ficam só neste navegador</span>
+    <md-text-button id="install" hidden>Instalar app</md-text-button>
+  </header>
+
+  <main>
+    <section id="dropzone" class="dropzone" tabindex="0">
+      <span class="material-symbols-outlined big">upload_file</span>
+      <p class="md-typescale-title-medium">Arraste suas faturas aqui</p>
+      <p class="md-typescale-body-medium">PDF, CSV ou OFX de qualquer banco</p>
+      <md-filled-button id="pick">Escolher arquivos</md-filled-button>
+      <input id="file" type="file" multiple hidden>
+    </section>
+
+    <section id="status" class="status"></section>
+    <section id="summary" class="summary"></section>
+    <section id="subs" class="subs"></section>
+    <section id="list" class="list"></section>
+
+    <section class="actions">
+      <md-outlined-button id="backup">Baixar backup</md-outlined-button>
+      <md-outlined-button id="restore">Restaurar backup</md-outlined-button>
+      <md-text-button id="wipe">Apagar tudo</md-text-button>
+      <input id="restoreFile" type="file" accept="application/json" hidden>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,37 @@
+// Mantenha VERSION alinhada com a tag do git (v0.01 -> gfp-v0.01) para o cache atualizar.
+const VERSION = 'gfp-v0.01';
+const APP_SHELL = [
+  './', './index.html', './manifest.webmanifest',
+  './css/app.css',
+  './js/app.js', './js/detect.js', './js/normalize.js', './js/categories.js', './js/db.js',
+  './js/parsers/index.js', './js/parsers/nubank.js',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/icon.svg',
+];
+
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(APP_SHELL)));
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k))))
+  );
+  self.clients.claim();
+});
+
+// Stale-while-revalidate: responde do cache na hora e atualiza por trás.
+// Os dados do usuário ficam no IndexedDB e nunca passam pelo service worker.
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET') return;
+  e.respondWith(
+    caches.open(VERSION).then(async cache => {
+      const cached = await cache.match(e.request);
+      const network = fetch(e.request).then(res => {
+        if (res.ok || res.type === 'opaque') cache.put(e.request, res.clone());
+        return res;
+      }).catch(() => cached);
+      return cached || network;
+    })
+  );
+});
