@@ -1,10 +1,11 @@
 // Mantenha VERSION alinhada com a tag do git (v0.01 -> gfp-v0.01) para o cache atualizar.
-const VERSION = 'gfp-v0.01';
+const VERSION = 'gfp-v0.02';
 const APP_SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/app.css',
   './js/app.js', './js/detect.js', './js/normalize.js', './js/categories.js', './js/db.js',
-  './js/parsers/index.js', './js/parsers/nubank.js',
+  './js/parsers/index.js', './js/pdf.js', './js/parsers/nubank.js', './js/parsers/c6.js', './js/parsers/bradesco.js',
+  './js/parsers/recargapay.js', './js/parsers/mercadopago.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon.svg',
 ];
 

@@ -1,5 +1,6 @@
 import { sniff } from './detect.js';
 import { parseFile } from './parsers/index.js';
+import { extractPages, pagesToText } from './pdf.js';
 import { categorize, detectSubscriptions, CATEGORIES } from './categories.js';
 import { saveTx, allTx, allRules, clearAll, exportBackup, importBackup } from './db.js';
 
@@ -18,16 +19,23 @@ async function handleFiles(files) {
     try {
       const sniffed = await sniff(file);
       if (sniffed.kind === 'pdf') {
-        line.textContent = `${file.name}: PDF reconhecido, mas o leitor de PDF ainda não foi implementado.`;
-        continue;
+        sniffed.pages = await extractPages(sniffed.buf);
+        sniffed.text = pagesToText(sniffed.pages);
       }
-      const { bank, rows, error } = await parseFile(sniffed);
+      const { bank, rows, error, meta, notice } = await parseFile(sniffed);
       if (error) { line.textContent = `${file.name}: ${error}`; continue; }
+      if (notice && !rows.length) { line.textContent = `${file.name}: ${notice}`; continue; }
       await saveTx(rows);
-      line.textContent = `${file.name}: ${rows.length} lançamentos de ${bank}.`;
+      let msg = `${file.name}: ${rows.length} lançamentos de ${bank}.`;
+      if (meta && meta.ok === false) {
+        msg += ` Atenção: a soma lida (${brl(meta.sum)}) difere do total da fatura (${brl(meta.statedTotal)}). Confira os lançamentos.`;
+      }
+      line.textContent = msg;
     } catch (e) {
       console.error(e);
-      line.textContent = `${file.name}: erro ao ler o arquivo.`;
+      line.textContent = e && e.name === 'PasswordException'
+        ? `${file.name}: este PDF está protegido por senha. Abra, remova a senha e envie de novo.`
+        : `${file.name}: erro ao ler o arquivo.`;
     }
   }
   render();

@@ -36,16 +36,18 @@ export const RULES = [
   { re: /ICLOUD|APPLE\.COM\/BILL|APPLE\s*SERVICES/i,  cat: 'assinaturas', label: 'Apple' },
   { re: /GOOGLE\s*(ONE|STORAGE|PLAY)/i,               cat: 'assinaturas', label: 'Google' },
   { re: /MICROSOFT|OFFICE\s*365|XBOX/i,               cat: 'assinaturas', label: 'Microsoft' },
-  { re: /CHATGPT|OPENAI|ANTHROPIC|CLAUDE\.AI/i,       cat: 'assinaturas', label: 'IA' },
-  { re: /ADOBE|CANVA|NOTION|DROPBOX|GITHUB/i,         cat: 'assinaturas', label: 'Software' },
-  { re: /SMARTFIT|BIO\s*RITMO|GYMPASS|WELLHUB/i,      cat: 'saude', label: 'Academia' },
+  { re: /CHATGPT|OPENAI|ANTHROPIC|CLAUDE\.AI|\bMANUS\b/i, cat: 'assinaturas', label: 'IA' },
+  { re: /ADOBE|CANVA|NOTION|DROPBOX|GITHUB|GOOGLE\s*CLOUD|\bWIX\b/i, cat: 'assinaturas', label: 'Software' },
+  { re: /SMARTFIT|BIO\s*RITMO|GYMPASS|WELLHUB|PILATES|RD\s*SAUDE|INTEGRALMEDICA/i, cat: 'saude', label: 'Academia e saúde' },
+  // Lazer
+  { re: /STEAM|\bGOG\b|PLAYSTATION|NINTENDO|EPIC\s*GAMES/i, cat: 'lazer', label: 'Games' },
   // Alimentação
-  { re: /IFOOD|RAPPI|UBER\s*EATS|99\s*FOOD|KEETA/i,   cat: 'alimentacao', label: 'Delivery' },
+  { re: /IFOOD|IFD\*|RAPPI|UBER\s*EATS|99\s*FOOD|KEETA|Z[EÉ]\s*DELIVERY/i, cat: 'alimentacao', label: 'Delivery' },
   { re: /MCDONALD|BURGER\s*KING|SUBWAY|OUTBACK|STARBUCKS|PADARIA|RESTAURANTE|LANCHON|PIZZARIA|CAFETERIA|\bCAFE\b/i, cat: 'alimentacao', label: 'Restaurantes' },
   // Compras online (antes de supermercado, para MERCADOLIVRE não cair em "MERCADO")
   { re: /AMAZON(?!\s*PRIME)|MERCADO\s*LIVRE|MERCADOLIVRE|SHOPEE|ALIEXPRESS|MAGALU|MAGAZINE|SHEIN|AMERICANAS|RENNER|ZARA|C&A/i, cat: 'compras', label: 'Compras online e lojas' },
   // Supermercado
-  { re: /CARREFOUR|PAO\s*DE\s*ACUCAR|ASSAI|ATACADAO|\bEXTRA\b|SUPERMERC|\bMERCADO\b|GUANABARA|ZONA\s*SUL/i, cat: 'mercado', label: 'Supermercado' },
+  { re: /CARREFOUR|PAO\s*DE\s*ACUCAR|ASSAI|ATACADAO|\bEXTRA\b|SUPERMERC|\bMERCADO\b|GUANABARA|ZONA\s*SUL|\bSHOPPER\b/i, cat: 'mercado', label: 'Supermercado' },
   // Transporte
   { re: /UBER(?!\s*EATS)|99\s*(POP|TAXI)|99APP|CABIFY|POSTO|SHELL|IPIRANGA|PETROBRAS|SEM\s*PARAR|CONECTCAR|ESTACIONAMENTO/i, cat: 'transporte', label: 'Transporte' },
   // Saúde
@@ -54,6 +56,8 @@ export const RULES = [
   { re: /LATAM|GOL\s*LINHAS|AZUL\s*LINHAS|BOOKING|AIRBNB|DECOLAR|HOTEL|\bCVC\b/i, cat: 'viagem', label: 'Viagem' },
   // Taxas
   { re: /ANUIDADE|\bIOF\b|JUROS|MULTA|ENCARGOS|TARIFA/i, cat: 'taxas', label: 'Taxas' },
+  // Compras pelo Mercado Pago ('MP *LOJA'): genérico, por isso fica depois das regras específicas
+  { re: /^MP\s*\*/i, cat: 'compras', label: 'Mercado Pago' },
   // Casa e contas
   { re: /ENEL|\bLIGHT\b|CEMIG|SABESP|COMGAS|\bVIVO\b|\bCLARO\b|\bTIM\b|OI\s*FIBRA|CONDOMINIO|ALUGUEL/i, cat: 'casa', label: 'Contas' },
 ];

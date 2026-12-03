@@ -7,16 +7,25 @@ Tudo roda no navegador: nenhum arquivo é enviado a servidor. Os dados ficam no 
 - App estático (GitHub Pages), instalável como PWA
 - Material 3 (Material Web via esm.run)
 - Detecção automática do tipo de arquivo e do banco
-- Versão atual: 0.01
+- Versão atual: 0.02
 
 ## Suporte atual
 
 | Banco | Formato | Status |
 | --- | --- | --- |
-| Nubank | CSV | parser pronto (validar com arquivo real) |
-| Demais bancos | PDF/CSV/OFX | a fazer |
+| Nubank | PDF | testado com fatura real (soma confere com o total) |
+| Nubank | CSV | parser pronto, não validado com CSV real |
+| C6 Bank | PDF | testado com fatura real (soma confere com o total) |
+| C6 Bank | CSV | parser pronto (cabeçalho documentado); data e decimal não validados |
+| Bradesco (Bradescard/Amazon) | PDF | testado com fatura real |
+| Bradesco (Amex e outros) | PDF | testado com fatura real |
+| RecargaPay | PDF | testado com fatura real |
+| Mercado Pago | PDF | o PDF testado era só o boleto (sem lançamentos): o app avisa; fatura detalhada ainda não vista |
+| Itaú, Inter, Santander, BB, Caixa, PicPay | | a fazer |
 
-PDF ainda não é lido: o app reconhece o arquivo e avisa.
+Cada parser PDF confere a soma dos lançamentos com o total declarado na fatura e o app avisa se divergir.
+Datas sem ano são resolvidas pelo fechamento/vencimento; em compra parcelada a fatura mostra a data
+da compra original, então o ano é inferido recuando (parcela - 1) meses.
 
 ## Rodar localmente
 
@@ -30,6 +39,14 @@ Abra http://localhost:8000 (service worker exige localhost ou HTTPS).
 
 Tudo na branch `main`. A cada subida: commit, tag `vX.YY` e ajuste de `VERSION` em `sw.js`.
 
-## Dados de teste
+## Testes
 
-Em `tests/`: fatura do Itaú 100% sintética (texto) e CSV de exemplo no formato Nubank. Nenhum dado real.
+```
+node tests/run.mjs
+```
+
+## Dados de teste e privacidade
+
+Em `tests/`: faturas 100% sintéticas (Itaú em texto, CSVs de exemplo e faturas em PDF montadas no próprio
+`run.mjs`). **Nunca suba fatura real, nome, CPF, endereço ou final de cartão** neste repositório, nem em
+comentários de código: use exemplos inventados.
