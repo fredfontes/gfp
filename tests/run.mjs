@@ -7,6 +7,8 @@ import { parseBRL, parseDateBR, inferYear, splitInstallment, resolveDate } from 
 import { categorize, detectSubscriptions } from '../js/categories.js';
 import { pagesToText } from '../js/pdf.js';
 import { parseFile } from '../js/parsers/index.js';
+import { brandFor } from '../js/brands.js';
+import { groupByCategory, invoiceStats, invoiceLabel, monthLabel, fmtDate } from '../js/report.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 let failed = 0;
@@ -173,7 +175,8 @@ eq((await parseFile({ kind: 'csv', text: 'a,b\n1,2' })).bank, null, 'CSV desconh
       line([45, 'Total para TITULAR TESTE'], [323, '150,00']),
     ],
   ));
-  eq(r.bank, 'Bradesco', 'Bradesco Amex: reconhecido');
+  eq(r.bank, 'Bradesco Cartões', 'Bradesco Amex: reconhecido');
+  eq(r.meta.refDate, '2026-12-05', 'Bradesco Amex: data de referência = vencimento');
   eq(brief(r.rows), [
     ['2026-09-18', 60, '3/6', 'LOJA TESTE'],
     ['2026-04-24', 40, '7/12', 'ASSINATURA TESTE'],
@@ -205,6 +208,29 @@ eq((await parseFile({ kind: 'csv', text: 'a,b\n1,2' })).bank, null, 'CSV desconh
     ['2026-11-29', -5, null, 'Estorno Teste - estorno'],
   ], 'RecargaPay: sinal invertido, data herdada, parcelas futuras e pagamento fora');
   eq(r.meta.ok, true, 'RecargaPay: soma confere com o total (25,00)');
+}
+
+// ---------- Logos e relatório ----------
+{
+  eq(brandFor('NETFLIX.COM')?.id, 'netflix', 'Logo: Netflix');
+  eq(brandFor('AmazonPrimeBR')?.id, 'primevideo', 'Logo: Amazon Prime vem antes de Amazon');
+  eq(brandFor('IFD*Restaurante')?.id, 'ifood', 'Logo: iFood');
+  eq(brandFor('PAYPAL *STEAM GAMES')?.id, 'steam', 'Logo: Steam antes de PayPal');
+  eq(brandFor('Padaria do Zé'), null, 'Logo: desconhecida = null');
+  eq(monthLabel('2026-10-28'), 'out/2026', 'monthLabel');
+  eq(fmtDate('2026-10-28'), '28/10/2026', 'fmtDate');
+  const rows = [
+    { cat: 'alimentacao', amount: 50, date: '2026-10-01', invoiceId: 'a' },
+    { cat: 'alimentacao', amount: 30, date: '2026-10-05', invoiceId: 'b' },
+    { cat: 'compras', amount: -10, date: '2026-10-02', invoiceId: 'a' },
+  ];
+  const g = groupByCategory(rows);
+  eq(g.groups.map(x => x.cat), ['alimentacao'], 'Relatório: categoria só de estorno some');
+  eq(g.groups[0].items.map(i => i.date), ['2026-10-05', '2026-10-01'], 'Relatório: itens do mais recente ao mais antigo');
+  eq([g.grand, g.net], [80, 70], 'Relatório: grand e net');
+  const st = invoiceStats(rows);
+  eq([st.get('a').count, st.get('a').total], [2, 40], 'invoiceStats');
+  eq(invoiceLabel({ bank: 'Nubank', refDate: '2026-10-28' }), 'Nubank · out/2026', 'invoiceLabel');
 }
 
 console.log(failed ? `\n${failed} teste(s) falharam` : '\nTodos os testes passaram');

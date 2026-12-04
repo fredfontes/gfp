@@ -77,7 +77,7 @@ function makeParser({ maxX, descMaxX, firstOnly = false, label, bank, detect }) 
       const sum = sumRows(final);
       return {
         rows: final,
-        meta: { dueDate: due, statedTotal, sum, ok: statedTotal == null || Math.abs(sum - statedTotal) < 0.01 },
+        meta: { dueDate: due, refDate: due, statedTotal, sum, ok: statedTotal == null || Math.abs(sum - statedTotal) < 0.01 },
       };
     },
   };
@@ -97,7 +97,7 @@ export const bradescoAmazon = makeParser({
 // Bradesco (Amex e outros cartões Bradesco): Data | Histórico | [Parcela] | Cidade | US$ | Cotação | R$
 export const bradescoAmex = makeParser({
   bank: 'Bradesco',
-  label: 'Bradesco',
+  label: 'Bradesco Cartões',
   maxX: 350,
   descMaxX: 200,
   detect: ({ kind, text }) =>

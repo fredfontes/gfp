@@ -1,13 +1,38 @@
 import { sniff } from './detect.js';
 import { parseFile } from './parsers/index.js';
 import { extractPages, pagesToText } from './pdf.js';
-import { categorize, detectSubscriptions, CATEGORIES } from './categories.js';
-import { saveTx, allTx, allRules, clearAll, exportBackup, importBackup } from './db.js';
+import { detectSubscriptions, CATEGORIES } from './categories.js';
+import { saveTx, allTx, allRules, allInvoices, saveInvoice, deleteInvoice, clearAll, exportBackup, importBackup } from './db.js';
+import { brandFor } from './brands.js';
+import { categorizeAll, groupByCategory, invoiceStats, invoiceLabel, fmtDate } from './report.js';
+import { sumRows } from './normalize.js';
 
 const $ = id => document.getElementById(id);
 const brl = n => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const catById = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
 const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+// Categorias abertas sobrevivem aos re-renders
+const openCats = new Set();
+
+async function sha256(buf) {
+  const h = await crypto.subtle.digest('SHA-256', buf);
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Logo da empresa (SVG embutido, sem requisição externa) ou, se não houver, o ícone da categoria.
+function logoHtml(desc, cat) {
+  const b = brandFor(desc);
+  if (b && b.d) {
+    return `<span class="logo" style="background:${b.bg}" title="${escapeHtml(b.name)}"><svg viewBox="${b.vb}" aria-hidden="true"><path fill="${b.fg}" d="${b.d}"/></svg></span>`;
+  }
+  if (b) {
+    return `<span class="logo logo-txt" style="background:${b.bg};color:${b.fg}" title="${escapeHtml(b.name)}">${escapeHtml(b.init)}</span>`;
+  }
+  const c = catById[cat];
+  return `<span class="logo logo-cat" style="--c:${c.color}" title="${escapeHtml(c.name)}"><span class="material-symbols-outlined">${c.icon}</span></span>`;
+}
 
 async function handleFiles(files) {
   const status = $('status');
@@ -18,6 +43,7 @@ async function handleFiles(files) {
     status.append(line);
     try {
       const sniffed = await sniff(file);
+      const hash = await sha256(sniffed.buf || await file.arrayBuffer());
       if (sniffed.kind === 'pdf') {
         sniffed.pages = await extractPages(sniffed.buf);
         sniffed.text = pagesToText(sniffed.pages);
@@ -25,7 +51,15 @@ async function handleFiles(files) {
       const { bank, rows, error, meta, notice } = await parseFile(sniffed);
       if (error) { line.textContent = `${file.name}: ${error}`; continue; }
       if (notice && !rows.length) { line.textContent = `${file.name}: ${notice}`; continue; }
-      await saveTx(rows);
+      if (!rows.length) { line.textContent = `${file.name}: não encontrei lançamentos.`; continue; }
+
+      const id = `${slug(bank)}-${hash.slice(0, 12)}`;
+      const refDate = (meta && meta.refDate) || rows.reduce((m, r) => (r.date > m ? r.date : m), '');
+      await saveTx(rows.map(r => ({ ...r, invoiceId: id })));
+      await saveInvoice({
+        id, bank, refDate, count: rows.length, total: sumRows(rows),
+        statedTotal: meta?.statedTotal ?? null, importedAt: new Date().toISOString(),
+      });
       let msg = `${file.name}: ${rows.length} lançamentos de ${bank}.`;
       if (meta && meta.ok === false) {
         msg += ` Atenção: a soma lida (${brl(meta.sum)}) difere do total da fatura (${brl(meta.statedTotal)}). Confira os lançamentos.`;
@@ -42,37 +76,78 @@ async function handleFiles(files) {
 }
 
 async function render() {
-  const [tx, userRules] = await Promise.all([allTx(), allRules()]);
-  const rows = tx.map(t => ({ ...t, ...categorize(t.desc, userRules) }));
+  const [tx, userRules, invoices] = await Promise.all([allTx(), allRules(), allInvoices()]);
+  const stats = invoiceStats(tx);
 
+  // Fatura cujos lançamentos foram todos sobrescritos por outra some sozinha
+  const live = [];
+  for (const inv of invoices) {
+    if (stats.has(inv.id)) live.push(inv);
+    else await deleteInvoice(inv.id);
+  }
+  live.sort((a, b) => (b.refDate || '').localeCompare(a.refDate || '') || a.bank.localeCompare(b.bank));
+
+  const rows = categorizeAll(tx, userRules);
   if (!rows.length) {
-    $('summary').innerHTML = '';
-    $('subs').innerHTML = '';
-    $('list').innerHTML = '';
+    for (const id of ['invoices', 'summary', 'subs']) $(id).innerHTML = '';
     return;
   }
 
-  // Resumo por categoria (só gastos; estornos abatem)
-  const totals = {};
-  for (const r of rows) totals[r.cat] = (totals[r.cat] || 0) + r.amount;
-  const sorted = Object.entries(totals).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
-  const grand = sorted.reduce((s, [, v]) => s + v, 0);
+  // Pílulas
+  $('invoices').innerHTML = live.map(inv => {
+    const st = stats.get(inv.id);
+    const tip = `${st.count} lançamentos` + (inv.statedTotal != null ? ` · total da fatura ${brl(inv.statedTotal)}` : '');
+    return `<span class="pill" title="${escapeHtml(tip)}"><span class="pill-t">${escapeHtml(invoiceLabel(inv))}</span>` +
+      `<span class="pill-v">${brl(st.total)}</span>` +
+      `<button class="pill-x" data-del="${escapeHtml(inv.id)}" aria-label="Remover fatura ${escapeHtml(invoiceLabel(inv))}">&times;</button></span>`;
+  }).join('');
 
-  $('summary').innerHTML = `<div class="card"><h3 class="md-typescale-title-medium">Gastos por categoria: ${brl(grand)}</h3>` +
-    sorted.map(([id, v]) => `<div class="row"><span>${catById[id].name}</span><span>${brl(v)} (${(v / grand * 100).toFixed(0)}%)</span></div>`).join('') + '</div>';
+  const { groups, grand, net } = groupByCategory(rows);
+
+  // Total acumulado + categorias expansíveis
+  $('summary').innerHTML =
+    `<div class="card total"><div class="md-typescale-label-large">Total acumulado</div>` +
+    `<div class="md-typescale-display-small">${brl(net)}</div>` +
+    `<div class="md-typescale-body-small muted">${live.length} ${live.length === 1 ? 'fatura' : 'faturas'} · ${rows.length} lançamentos</div></div>` +
+    `<div class="card cats"><h3 class="md-typescale-title-medium">Gastos por categoria</h3>` +
+    groups.map(g => {
+      const c = catById[g.cat];
+      const pct = grand ? g.total / grand * 100 : 0;
+      return `<details class="cat" data-cat="${g.cat}"${openCats.has(g.cat) ? ' open' : ''} style="--c:${c.color}">` +
+        `<summary><span class="logo logo-cat"><span class="material-symbols-outlined">${c.icon}</span></span>` +
+        `<span class="cat-main"><span class="cat-name">${escapeHtml(c.name)}</span><span class="bar"><i style="width:${pct.toFixed(1)}%"></i></span></span>` +
+        `<span class="cat-val">${brl(g.total)}<small>${pct.toFixed(0)}% · ${g.items.length}</small></span></summary>` +
+        g.items.map(r => `<div class="tx">${logoHtml(r.desc, r.cat)}<span class="tx-main"><span class="tx-desc">${escapeHtml(r.desc)}</span>` +
+          `<small>${fmtDate(r.date)}${r.installment ? ` · parcela ${r.installment.n}/${r.installment.total}` : ''} · ${escapeHtml(r.bank)}</small></span>` +
+          `<span class="tx-val${r.amount < 0 ? ' neg' : ''}">${brl(r.amount)}</span></div>`).join('') +
+        `</details>`;
+    }).join('') + '</div>';
 
   // Assinaturas detectadas
   const subs = detectSubscriptions(rows);
   $('subs').innerHTML = subs.length
     ? `<div class="card"><h3 class="md-typescale-title-medium">Assinaturas detectadas: ${brl(subs.reduce((s, x) => s + x.monthly, 0))}/mês</h3>` +
-      subs.map(s => `<div class="row"><span>${escapeHtml(s.name)}</span><span>${brl(s.monthly)}</span></div>`).join('') + '</div>'
+      subs.map(s => `<div class="tx">${logoHtml(s.name, 'assinaturas')}<span class="tx-main"><span class="tx-desc">${escapeHtml(s.name)}</span><small>${s.months} meses</small></span><span class="tx-val">${brl(s.monthly)}</span></div>`).join('') + '</div>'
     : '';
-
-  // Lista de lançamentos
-  const list = rows.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 200);
-  $('list').innerHTML = `<div class="card"><h3 class="md-typescale-title-medium">Lançamentos</h3>` +
-    list.map(r => `<div class="row"><span>${r.date} &middot; ${escapeHtml(r.desc)}<br><small>${catById[r.cat].name}</small></span><span class="${r.amount < 0 ? 'neg' : ''}">${brl(r.amount)}</span></div>`).join('') + '</div>';
 }
+
+// Abrir/fechar categoria (toggle não borbulha: captura)
+$('summary').addEventListener('toggle', ev => {
+  const d = ev.target;
+  if (!d.dataset || !d.dataset.cat) return;
+  if (d.open) openCats.add(d.dataset.cat); else openCats.delete(d.dataset.cat);
+}, true);
+
+// Remover fatura (pílula)
+$('invoices').addEventListener('click', async ev => {
+  const btn = ev.target.closest('[data-del]');
+  if (!btn) return;
+  const label = btn.getAttribute('aria-label').replace('Remover fatura ', '');
+  if (confirm(`Remover a fatura ${label} e todos os seus lançamentos?`)) {
+    await deleteInvoice(btn.dataset.del);
+    render();
+  }
+});
 
 // Drag and drop + seletor
 const dz = $('dropzone');

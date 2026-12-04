@@ -38,6 +38,13 @@ export default {
       if (m) { statedTotal = parseBRL(m[1]); break; }
     }
 
+    // Vencimento: linha 'R$ 168,59 07/12/2026' (pagamento mínimo + data de vencimento)
+    let refDate = null;
+    for (const t of lines) {
+      const m = t.match(/^R\$\s*[\d.]+,\d{2}\s+(\d{2}\/\d{2}\/\d{4})$/);
+      if (m) { refDate = parseDateBR(m[1]); break; }
+    }
+
     const rows = [];
     let inTx = false;
     let current = null;
@@ -60,6 +67,6 @@ export default {
 
     const final = await finalizeRows('RecargaPay', rows);
     const sum = sumRows(final);
-    return { rows: final, meta: { statedTotal, sum, ok: statedTotal == null || Math.abs(sum - statedTotal) < 0.01 } };
+    return { rows: final, meta: { refDate, statedTotal, sum, ok: statedTotal == null || Math.abs(sum - statedTotal) < 0.01 } };
   },
 };

@@ -96,7 +96,7 @@ async function parsePdf({ pages }) {
   const sum = Math.round((sumRows(final) - pointsCredit) * 100) / 100;
   return {
     rows: final,
-    meta: { statedTotal, sum, ok: statedTotal == null || Math.abs(sum - statedTotal) < 0.01 },
+    meta: { refDate: anchor, statedTotal, sum, ok: statedTotal == null || Math.abs(sum - statedTotal) < 0.01 },
   };
 }
 

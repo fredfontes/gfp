@@ -15,3 +15,36 @@ main { max-width: 960px; margin: 24px auto; padding: 0 16px; display: grid; gap:
 .neg { color: #1e8e3e; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .status p { margin: 4px 0; }
+
+.muted { color: #44474e; }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pills:empty { display: none; }
+.pill { display: inline-flex; align-items: center; gap: 8px; padding: 4px 4px 4px 14px; border-radius: 16px; background: #d3e3fd; font-size: 14px; }
+.pill-v { font-weight: 500; }
+.pill-x { border: 0; background: transparent; width: 24px; height: 24px; border-radius: 50%; font-size: 18px; line-height: 1; cursor: pointer; color: #44474e; }
+.pill-x:hover, .pill-x:focus-visible { background: rgba(0,0,0,.12); }
+.summary { display: grid; gap: 16px; }
+.summary:empty, .subs:empty { display: none; }
+.total { display: grid; gap: 4px; }
+
+.logo { flex: none; width: 36px; height: 36px; border-radius: 50%; display: inline-grid; place-items: center; overflow: hidden; font-size: 13px; font-weight: 700; }
+.logo svg { width: 20px; height: 20px; }
+.logo-cat { background: color-mix(in srgb, var(--c, #80868b) 16%, white); color: var(--c, #80868b); }
+.logo-cat .material-symbols-outlined { font-size: 20px; }
+
+.cat { border-bottom: 1px solid #e0e2ec; }
+.cat:last-child { border-bottom: 0; }
+.cat summary { display: flex; align-items: center; gap: 12px; padding: 10px 0; cursor: pointer; list-style: none; }
+.cat summary::-webkit-details-marker { display: none; }
+.cat-main { flex: 1; min-width: 0; display: grid; gap: 6px; }
+.cat-name { font-weight: 500; }
+.bar { display: block; height: 6px; border-radius: 3px; background: #e0e2ec; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--c); }
+.cat-val { text-align: right; display: grid; font-weight: 500; white-space: nowrap; }
+.cat-val small, .tx small { color: #44474e; font-weight: 400; }
+.cat[open] summary { border-bottom: 1px dashed #c4c6d0; }
+.tx { display: flex; align-items: center; gap: 12px; padding: 8px 0 8px 8px; }
+.tx-main { flex: 1; min-width: 0; display: grid; }
+.tx-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tx-val { white-space: nowrap; }
+.tx .logo { width: 32px; height: 32px; }

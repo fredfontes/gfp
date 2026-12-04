@@ -77,7 +77,7 @@ async function parsePdf({ pages }) {
   const sum = sumRows(final);
   return {
     rows: final,
-    meta: { dueDate: due, statedTotal, sum, ok: statedTotal == null || Math.abs(sum - statedTotal) < 0.01 },
+    meta: { dueDate: due, refDate: due, statedTotal, sum, ok: statedTotal == null || Math.abs(sum - statedTotal) < 0.01 },
   };
 }
 

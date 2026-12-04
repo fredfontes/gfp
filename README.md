@@ -7,7 +7,7 @@ Tudo roda no navegador: nenhum arquivo é enviado a servidor. Os dados ficam no 
 - App estático (GitHub Pages), instalável como PWA
 - Material 3 (Material Web via esm.run)
 - Detecção automática do tipo de arquivo e do banco
-- Versão atual: 0.02
+- Versão atual: 0.03
 
 ## Suporte atual
 
@@ -50,3 +50,10 @@ node tests/run.mjs
 Em `tests/`: faturas 100% sintéticas (Itaú em texto, CSVs de exemplo e faturas em PDF montadas no próprio
 `run.mjs`). **Nunca suba fatura real, nome, CPF, endereço ou final de cartão** neste repositório, nem em
 comentários de código: use exemplos inventados.
+
+## Faturas, categorias e logos (0.03)
+
+- Cada fatura enviada vira uma pílula (banco · mês · valor) com ×, que remove a fatura e seus lançamentos. O total acumulado soma todas.
+- Clique numa categoria para ver os lançamentos dela.
+- Logos de empresas conhecidas ficam embutidos no app (nenhuma requisição externa, então nenhum servidor fica sabendo onde você compra). Marcas sem logo disponível usam uma sigla colorida; o restante usa o ícone da categoria.
+- Origem dos desenhos: [Simple Icons](https://simpleicons.org) (CC0 1.0) via react-icons; Amazon, Xbox e Microsoft de [Font Awesome Free](https://fontawesome.com/license/free) (CC BY 4.0). Logos e nomes são marcas registradas de seus donos e servem apenas para identificar o estabelecimento.
