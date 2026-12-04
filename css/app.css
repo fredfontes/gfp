@@ -48,3 +48,5 @@ main { max-width: 960px; margin: 24px auto; padding: 0 16px; display: grid; gap:
 .tx-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tx-val { white-space: nowrap; }
 .tx .logo { width: 32px; height: 32px; }
+
+.danger { --md-text-button-label-text-color: #b3261e; --md-text-button-icon-color: #b3261e; --md-text-button-hover-label-text-color: #b3261e; --md-text-button-hover-icon-color: #b3261e; --md-text-button-focus-label-text-color: #b3261e; --md-text-button-focus-icon-color: #b3261e; --md-text-button-pressed-label-text-color: #b3261e; --md-text-button-pressed-icon-color: #b3261e; }

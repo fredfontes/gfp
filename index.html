@@ -42,9 +42,9 @@
     <section id="subs" class="subs"></section>
 
     <section class="actions">
-      <md-outlined-button id="backup">Baixar backup</md-outlined-button>
-      <md-outlined-button id="restore">Restaurar backup</md-outlined-button>
-      <md-text-button id="wipe">Apagar tudo</md-text-button>
+      <md-text-button id="backup"><md-icon slot="icon">download</md-icon>Baixar backup</md-text-button>
+      <md-text-button id="restore"><md-icon slot="icon">upload</md-icon>Restaurar backup</md-text-button>
+      <md-text-button id="wipe" class="danger"><md-icon slot="icon">delete</md-icon>Apagar tudo</md-text-button>
       <input id="restoreFile" type="file" accept="application/json" hidden>
     </section>
   </main>

@@ -1,5 +1,5 @@
 // Mantenha VERSION alinhada com a tag do git (v0.01 -> gfp-v0.01) para o cache atualizar.
-const VERSION = 'gfp-v0.03';
+const VERSION = 'gfp-0.04';
 const APP_SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/app.css',
