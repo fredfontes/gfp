@@ -7,21 +7,31 @@ Tudo roda no navegador: nenhum arquivo é enviado a servidor. Os dados ficam no 
 - App estático (GitHub Pages), instalável como PWA
 - Material 3 (Material Web via esm.run)
 - Detecção automática do tipo de arquivo e do banco
-- Versão atual: 0.05
+- Versão atual: 0.06
 
-## Suporte atual
+## Suporte por banco
+
+Legenda: **Funcional** = validado com fatura real, soma confere com o total; **Pronto, não validado** = parser escrito, mas ainda sem arquivo real para testar; **Planejado** = ainda não começou.
 
 | Banco | Formato | Status |
 | --- | --- | --- |
-| Nubank | PDF | testado com fatura real (soma confere com o total) |
-| Nubank | CSV | parser pronto, não validado com CSV real |
-| C6 Bank | PDF | testado com fatura real (soma confere com o total) |
-| C6 Bank | CSV | parser pronto (cabeçalho documentado); data e decimal não validados |
-| Bradesco (Bradescard/Amazon) | PDF | testado com fatura real |
-| Bradesco (Amex e outros) | PDF | testado com fatura real |
-| RecargaPay | PDF | testado com fatura real |
-| Mercado Pago | PDF | o PDF testado era só o boleto (sem lançamentos): o app avisa; fatura detalhada ainda não vista |
-| Itaú, Inter, Santander, BB, Caixa, PicPay | | a fazer |
+| Nubank | PDF | Funcional |
+| Nubank | CSV | Pronto, não validado com CSV real |
+| C6 Bank | PDF | Funcional |
+| C6 Bank | CSV | Pronto, não validado (data e decimal do CSV real não confirmados) |
+| Bradesco (Bradescard/Amazon) | PDF | Funcional |
+| Bradesco (Amex e outros cartões) | PDF | Funcional |
+| RecargaPay | PDF | Funcional |
+| Mercado Pago | PDF (fatura detalhada) | Funcional |
+| Mercado Pago | PDF (só boleto) | Sem lançamentos: o app avisa e pede a fatura detalhada |
+| Itaú | PDF / CSV | Planejado (há só uma fatura sintética de teste) |
+| Inter | PDF / CSV | Planejado |
+| Santander | PDF / CSV | Planejado |
+| Banco do Brasil | PDF / CSV | Planejado |
+| Caixa | PDF / CSV | Planejado |
+| PicPay | PDF / CSV | Planejado |
+
+**Ao criar um parser novo, atualize esta tabela.**
 
 Cada parser PDF confere a soma dos lançamentos com o total declarado na fatura e o app avisa se divergir.
 Datas sem ano são resolvidas pelo fechamento/vencimento; em compra parcelada a fatura mostra a data
@@ -37,7 +47,7 @@ Abra http://localhost:8000 (service worker exige localhost ou HTTPS).
 
 ## Versionamento
 
-Tudo na branch `main`. A cada subida: commit, tag `vX.YY` e ajuste de `VERSION` em `sw.js`.
+Tudo na branch `main`. A cada subida: commit, ajuste de `VERSION` em `sw.js` e `README.md`, e uma branch de backup `backup/0.XX` (sem o "v"), criada a partir da `main`.
 
 ## Testes
 
