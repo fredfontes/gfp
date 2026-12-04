@@ -7,7 +7,7 @@ Tudo roda no navegador: nenhum arquivo é enviado a servidor. Os dados ficam no 
 - App estático (GitHub Pages), instalável como PWA
 - Material 3 (Material Web via esm.run)
 - Detecção automática do tipo de arquivo e do banco
-- Versão atual: 0.06
+- Versão atual: 0.07
 
 ## Suporte por banco
 
@@ -24,11 +24,12 @@ Legenda: **Funcional** = validado com fatura real, soma confere com o total; **P
 | RecargaPay | PDF | Funcional |
 | Mercado Pago | PDF (fatura detalhada) | Funcional |
 | Mercado Pago | PDF (só boleto) | Sem lançamentos: o app avisa e pede a fatura detalhada |
-| Itaú | PDF / CSV | Planejado (há só uma fatura sintética de teste) |
-| Inter | PDF / CSV | Planejado |
+| Itaú | PDF | Funcional (testado com uma fatura real de um único lançamento; faturas com várias seções, como internacionais, ainda não vistas) |
+| Banco do Brasil (Ourocard) | PDF | Funcional |
+| Caixa | PDF | Funcional |
+| Inter | PDF (imagem, via OCR) | Parser validado com fatura real (soma confere) usando OCR no computador; a leitura por OCR dentro do navegador (tesseract.js) ainda **não foi testada**. O PDF do Inter é só imagem; na primeira vez o app baixa o leitor de OCR (alguns MB, precisa de internet). Se o OCR errar uma linha, a soma não bate e o app avisa |
+| Itaú, Banco do Brasil, Caixa, Inter | CSV / OFX | Planejado |
 | Santander | PDF / CSV | Planejado |
-| Banco do Brasil | PDF / CSV | Planejado |
-| Caixa | PDF / CSV | Planejado |
 | PicPay | PDF / CSV | Planejado |
 
 **Ao criar um parser novo, atualize esta tabela.**

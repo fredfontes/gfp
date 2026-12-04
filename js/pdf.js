@@ -52,3 +52,44 @@ export function groupLines(rawItems, tol = 3) {
 
 // Texto corrido do documento, para detecção do banco.
 export const pagesToText = pages => pages.map(p => p.lines.map(l => l.text).join('\n')).join('\n\f\n');
+
+// ---------- OCR (faturas que são só imagem, como a do Inter) ----------
+// Só é carregado quando o PDF não tem texto. A imagem da página nunca sai do aparelho: o CDN entrega o código
+// do OCR e o modelo de idioma; o reconhecimento roda no navegador.
+const TESS_VERSION = '5.1.1';
+const TESS_URL = `https://cdn.jsdelivr.net/npm/tesseract.js@${TESS_VERSION}/dist/tesseract.esm.min.js`;
+
+export const hasText = pages => pages.some(p => p.lines.length > 0);
+
+// Devolve o mesmo formato de extractPages. `onProgress(paginaAtual, total)` é opcional.
+export async function ocrPages(buf, onProgress, lib) {
+  lib = lib || await loadPdfjs();
+  const doc = await lib.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise;
+  const T = await import(TESS_URL);
+  const createWorker = T.createWorker || (T.default && T.default.createWorker);
+  const worker = await createWorker('por');
+  await worker.setParameters({ tessedit_pageseg_mode: '4' }); // coluna única: melhor para tabelas de fatura
+  const pages = [];
+  try {
+    for (let p = 1; p <= doc.numPages; p++) {
+      if (onProgress) onProgress(p, doc.numPages);
+      const page = await doc.getPage(p);
+      const viewport = page.getViewport({ scale: 4 }); // ~290 dpi
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+      const { data } = await worker.recognize(canvas);
+      canvas.width = canvas.height = 0;
+      const lines = (data.lines || []).map(l => ({
+        y: l.bbox ? l.bbox.y0 : 0,
+        text: (l.text || '').replace(/\s+/g, ' ').trim(),
+        items: (l.words || []).map(w => ({ x: w.bbox ? w.bbox.x0 : 0, w: w.bbox ? w.bbox.x1 - w.bbox.x0 : 0, str: w.text })),
+      })).filter(l => l.text);
+      pages.push({ lines });
+    }
+  } finally {
+    await worker.terminate();
+  }
+  return pages;
+}

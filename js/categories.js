@@ -43,7 +43,7 @@ export const RULES = [
   // Lazer
   { re: /STEAM|\bGOG\b|PLAYSTATION|NINTENDO|EPIC\s*GAMES/i, cat: 'lazer', label: 'Games' },
   // Alimentação
-  { re: /IFOOD|IFD\*|RAPPI|UBER\s*EATS|99\s*FOOD|KEETA|Z[EÉ]\s*DELIVERY/i, cat: 'alimentacao', label: 'Delivery' },
+  { re: /IFOOD|IFD[*+ ]|RAPPI|UBER\s*EATS|99\s*FOOD|KEETA|Z[EÉ]\s*DELIVERY/i, cat: 'alimentacao', label: 'Delivery' },
   { re: /MCDONALD|BURGER\s*KING|SUBWAY|OUTBACK|STARBUCKS|PADARIA|RESTAURANTE|LANCHON|PIZZARIA|CAFETERIA|\bCAFE\b/i, cat: 'alimentacao', label: 'Restaurantes' },
   // Compras online (antes de supermercado, para MERCADOLIVRE não cair em "MERCADO")
   { re: /AMAZON(?!\s*PRIME)|MERCADO\s*LIVRE|MERCADOLIVRE|SHOPEE|ALIEXPRESS|MAGALU|MAGAZINE|SHEIN|AMERICANAS|RENNER|ZARA|C&A/i, cat: 'compras', label: 'Compras online e lojas' },

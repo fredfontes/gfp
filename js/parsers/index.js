@@ -3,9 +3,13 @@ import c6 from './c6.js';
 import { bradescoAmazon, bradescoAmex } from './bradesco.js';
 import recargapay from './recargapay.js';
 import mercadopago from './mercadopago.js';
-// Próximos: inter, itau (pdf), santander, bb, caixa, picpay
+import itau from './itau.js';
+import bb from './bb.js';
+import caixa from './caixa.js';
+import inter from './inter.js';
+// Próximos: santander, picpay
 
-const parsers = [nubank, c6, bradescoAmazon, bradescoAmex, recargapay, mercadopago];
+const parsers = [nubank, c6, bradescoAmazon, bradescoAmex, recargapay, mercadopago, itau, bb, caixa, inter];
 
 // Cada parser devolve { rows, meta?, notice? }.
 // meta = { dueDate, statedTotal, sum, ok }: total declarado na fatura x soma dos lançamentos lidos.

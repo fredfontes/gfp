@@ -1,6 +1,6 @@
 import { sniff } from './detect.js';
 import { parseFile } from './parsers/index.js';
-import { extractPages, pagesToText } from './pdf.js';
+import { extractPages, pagesToText, hasText, ocrPages } from './pdf.js';
 import { detectSubscriptions, CATEGORIES } from './categories.js';
 import { saveTx, allTx, allRules, allInvoices, saveInvoice, deleteInvoice, clearAll, exportBackup, importBackup } from './db.js';
 import { brandFor } from './brands.js';
@@ -46,6 +46,17 @@ async function handleFiles(files) {
       const hash = await sha256(sniffed.buf || await file.arrayBuffer());
       if (sniffed.kind === 'pdf') {
         sniffed.pages = await extractPages(sniffed.buf);
+        if (!hasText(sniffed.pages)) {
+          // PDF só de imagem (ex.: Inter): lê por OCR, no próprio navegador
+          line.textContent = `${file.name}: PDF em imagem, lendo por OCR (pode levar cerca de um minuto)...`;
+          try {
+            sniffed.pages = await ocrPages(sniffed.buf, (p, n) => { line.textContent = `${file.name}: OCR, página ${p} de ${n}...`; });
+          } catch (e) {
+            console.error(e);
+            line.textContent = `${file.name}: este PDF é uma imagem e o leitor de OCR não carregou (precisa de internet na primeira vez). Tente de novo online.`;
+            continue;
+          }
+        }
         sniffed.text = pagesToText(sniffed.pages);
       }
       const { bank, rows, error, meta, notice } = await parseFile(sniffed);

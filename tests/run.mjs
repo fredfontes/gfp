@@ -240,6 +240,117 @@ eq((await parseFile({ kind: 'csv', text: 'a,b\n1,2' })).bank, null, 'CSV desconh
   eq(categorize('EC*MELIMAIS', []).cat, 'assinaturas', 'Meli+ é assinatura');
 }
 
+// ---- Itaú (sintético): coluna direita com encargos não pode contaminar a linha ----
+{
+  const r = await parseFile(pdf([
+    line([243, 'Vencimento: 01/02/2026']),
+    line([365, 'Lançamentos atuais'], [536, '90,00']),
+    line([68, 'Banco Itaú S.A.']),
+  ], [
+    line([149, 'Lançamentos: compras e saques'], [365, 'Fique atento aos encargos para o próximo']),
+    line([149, 'DATA'], [176, 'ESTABELECIMENTO'], [299, 'VALOR EM R$']),
+    line([149, '20/05'], [176, 'LOJA TESTE'], [240, '21/21'], [321, '63,00'], [365, 'Juros Máximos do contrato'], [461, '15,87 % am']),
+    line([176, 'DIVERSOS .SAO PAULO']),
+    line([149, '10/01'], [176, 'PADARIA TESTE'], [321, '30,00']),
+    line([149, '12/01'], [176, 'ESTORNO TESTE'], [321, '-3,00']),
+    line([149, 'Total dos lançamentos atuais'], [319, '90,00']),
+    line([149, '15/01'], [176, 'NAO DEVE ENTRAR'], [321, '999,00']),
+  ]));
+  eq(r.bank, 'Itaú', 'Itaú: reconhecido');
+  eq(brief(r.rows), [
+    ['2024-05-20', 63, '21/21', 'LOJA TESTE'],
+    ['2026-01-10', 30, null, 'PADARIA TESTE'],
+    ['2026-01-12', -3, null, 'ESTORNO TESTE'],
+  ], 'Itaú: parcela com data original, estorno negativo, nada depois do total');
+  eq(r.meta.ok, true, 'Itaú: soma confere (90,00)');
+}
+
+// ---- Banco do Brasil (sintético) ----
+{
+  const r = await parseFile(pdf([
+    line([240, 'Vencimento']),
+    line([240, '24/11/2026'], [399, 'Pagamentos/Créditos']),
+    line([24, 'Ourocard Banco do Brasil']),
+  ], [
+    line([50, 'Lançamentos nesta fatura']),
+    line([157, 'Fatura fechada em 12/11/2026']),
+    line([82, 'SALDO FATURA ANTERIOR'], [446, 'BR'], [508, 'R$ 100,00']),
+    line([48, '26/10'], [82, 'PGTO. QR CODE PIX 4700'], [446, 'BR'], [504, 'R$ -100,00']),
+    line([82, 'Restaurantes']),
+    line([48, '16/10'], [82, 'LANCHE TESTE'], [140, 'VOLTA REDONDA'], [446, 'BR'], [518, 'R$ 19,00']),
+    line([48, '11/11'], [82, 'ANUIDADE DIFERENCIADA TIT-PARC 08/12'], [446, 'BR'], [518, 'R$ 18,00']),
+    line([48, '20/08'], [82, 'LOJA TESTE PARC 03/03 VOLTA REDOND'], [446, 'BR'], [518, 'R$ 99,98']),
+    line([48, '03/11'], [82, 'SAPATO TESTE'], [126, 'PARC 01/03 VOLTA REDOND'], [446, 'BR'], [518, 'R$ 59,98']),
+    line([48, 'Total da Fatura'], [496, 'R$ 196,96']),
+  ]));
+  eq(r.bank, 'Banco do Brasil', 'BB: reconhecido');
+  eq(brief(r.rows), [
+    ['2026-10-16', 19, null, 'LANCHE TESTE'],
+    ['2026-11-11', 18, '8/12', 'ANUIDADE DIFERENCIADA'],
+    ['2026-08-20', 99.98, '3/3', 'LOJA TESTE'],
+    ['2026-11-03', 59.98, '1/3', 'SAPATO TESTE'],
+  ], 'BB: parcela em texto, anuidade sem recuar data, pagamento e saldo anterior fora');
+  eq(r.meta.ok, true, 'BB: soma confere (196,96)');
+  eq(r.meta.refDate, '2026-11-24', 'BB: referência = vencimento');
+}
+
+// ---- Caixa (sintético): duas colunas por página, C = crédito, D = débito ----
+{
+  const r = await parseFile(pdf([
+    line([477, 'VENCIMENTO']),
+    line([487, '23/11/2026']),
+    line([340, 'VALOR TOTAL DESTA FATURA']),
+    line([402, 'R$ 130,00']),
+    line([17, 'Cartões Caixa']),
+  ], [
+    line([28, 'Limites'], [307, 'Demonstrativo'], [428, 'Cidade/País']),
+    line([307, '13/10'], [331, 'TOTAL DA FATURA ANTERIOR'], [546, '500,00D']),
+    line([307, '20/10'], [331, 'OBRIGADO PELO PAGAMENTO'], [546, '500,00C']),
+    line([307, '10/10'], [331, 'MP LOJA TESTE'], [428, 'OSASCO'], [550, '20,00C']),
+    line([28, 'Saldo Anterior'], [270, '4355'], [315, '13/10'], [331, 'CAFE TESTE'], [428, 'VOLTA REDONDA'], [555, '3,30D']),
+  ], [
+    line([38, '01/11'], [54, 'MERCADO TESTE'], [151, 'VOLTA REDONDA'], [275, '87,90D'], [315, '12/11'], [331, 'BAR TESTE'], [428, 'PENHA'], [552, '46,80D']),
+    line([38, '07/11'], [54, 'LOJA PARCELADA'], [103, '01 DE 02'], [151, 'VOLTA REDONDA'], [273, '312,00D']),
+    line([307, 'Total COMPRAS'], [544, '1.308,91D']),
+    line([360, 'Valor total desta fatura'], [454, 'R$ 130,00 D']),
+  ]));
+  eq(r.bank, 'Caixa', 'Caixa: reconhecido');
+  eq(brief(r.rows), [
+    ['2026-10-10', -20, null, 'MP LOJA TESTE'],
+    ['2026-10-13', 3.3, null, 'CAFE TESTE'],
+    ['2026-11-01', 87.9, null, 'MERCADO TESTE'],
+    ['2026-11-07', 312, '1/2', 'LOJA PARCELADA'],
+    ['2026-11-12', 46.8, null, 'BAR TESTE'],
+  ], 'Caixa: lê coluna a coluna; crédito negativo; pagamento e saldo anterior fora');
+  eq(r.meta.statedTotal, 130, 'Caixa: total declarado');
+}
+
+// ---- Inter (sintético, texto como sai do OCR) ----
+{
+  const t = s => ({ y: 0, text: s, items: [] });
+  const p = [{ lines: [t('Resumo da fatura Inter Super App'), t('Data de Vencimento 10/10/2026')] },
+    { lines: [
+      t('Despesas da fatura'),
+      t('Data Movimentação Beneficiário Valor'),
+      t('10 de set. 2026 PAGAMENTO DE FATURA - + R$530,77'),
+      t('Total CARTÃO 1234****0001 R$ 0,00'),
+      t('05 de set. 2026 LOJA TESTE = R$ 69,45'),
+      t('10 de set. 2026 CP PARC TESTE (Parcela 01 de 12) - R$ 59,00'),
+      t('26 de set. 2026 MERCADO TESTE - R$ 34917'),
+      t('27 de set. 2026 ESTORNO TESTE - + R$ 10,00'),
+      t('Total CARTÃO 1234****0002 R$ 467,62'),
+    ] }];
+  const r = await parseFile({ kind: 'pdf', pages: p, text: pagesToText(p) });
+  eq(r.bank, 'Inter', 'Inter: reconhecido');
+  eq(brief(r.rows), [
+    ['2026-09-05', 69.45, null, 'LOJA TESTE'],
+    ['2026-09-10', 59, '1/12', 'CP PARC TESTE'],
+    ['2026-09-26', 349.17, null, 'MERCADO TESTE'],
+    ['2026-09-27', -10, null, 'ESTORNO TESTE'],
+  ], 'Inter: data com ano, parcela, vírgula perdida no OCR, crédito, pagamento fora');
+  eq([r.meta.ok, r.meta.refDate], [true, '2026-10-10'], 'Inter: soma confere (467,62) e vencimento');
+}
+
 // ---------- Logos e relatório ----------
 {
   eq(brandFor('NETFLIX.COM')?.id, 'netflix', 'Logo: Netflix');
