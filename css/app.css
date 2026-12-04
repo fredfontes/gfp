@@ -42,11 +42,17 @@ main { max-width: 960px; margin: 24px auto; padding: 0 16px; display: grid; gap:
 .bar i { display: block; height: 100%; background: var(--c); }
 .cat-val { text-align: right; display: grid; font-weight: 500; white-space: nowrap; }
 .cat-val small, .tx small { color: #44474e; font-weight: 400; }
-.cat[open] summary { border-bottom: 1px dashed #c4c6d0; }
-.tx { display: flex; align-items: center; gap: 12px; padding: 8px 0 8px 8px; }
+.cat[open] summary { border-bottom: 0; }
+.tx { display: flex; align-items: center; gap: 12px; padding: 8px 4px; }
 .tx-main { flex: 1; min-width: 0; display: grid; }
 .tx-desc { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tx-val { white-space: nowrap; }
 .tx .logo { width: 32px; height: 32px; }
 
 .danger { --md-text-button-label-text-color: #b3261e; --md-text-button-icon-color: #b3261e; --md-text-button-hover-label-text-color: #b3261e; --md-text-button-hover-icon-color: #b3261e; --md-text-button-focus-label-text-color: #b3261e; --md-text-button-focus-icon-color: #b3261e; --md-text-button-pressed-label-text-color: #b3261e; --md-text-button-pressed-icon-color: #b3261e; }
+
+/* Lançamentos da categoria: bandeja clara (surface-container-lowest) sobre o card, com filete na cor da categoria */
+.cat-items { background: #fff; border-radius: 12px; border-left: 4px solid var(--c); padding: 4px 12px; margin: 0 0 12px 48px; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+.cat-items .tx + .tx { border-top: 1px solid #eef0f6; }
+@media (max-width: 520px) { .cat-items { margin-left: 0; } }
+.cat-val { min-width: 112px; }

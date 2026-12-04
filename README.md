@@ -7,7 +7,7 @@ Tudo roda no navegador: nenhum arquivo é enviado a servidor. Os dados ficam no 
 - App estático (GitHub Pages), instalável como PWA
 - Material 3 (Material Web via esm.run)
 - Detecção automática do tipo de arquivo e do banco
-- Versão atual: 0.04
+- Versão atual: 0.05
 
 ## Suporte atual
 

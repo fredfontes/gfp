@@ -36,6 +36,7 @@ export const RULES = [
   { re: /ICLOUD|APPLE\.COM\/BILL|APPLE\s*SERVICES/i,  cat: 'assinaturas', label: 'Apple' },
   { re: /GOOGLE\s*(ONE|STORAGE|PLAY)/i,               cat: 'assinaturas', label: 'Google' },
   { re: /MICROSOFT|OFFICE\s*365|XBOX/i,               cat: 'assinaturas', label: 'Microsoft' },
+  { re: /MELI\s*MAIS|MELI\+/i,                      cat: 'assinaturas', label: 'Meli+' },
   { re: /CHATGPT|OPENAI|ANTHROPIC|CLAUDE\.AI|\bMANUS\b/i, cat: 'assinaturas', label: 'IA' },
   { re: /ADOBE|CANVA|NOTION|DROPBOX|GITHUB|GOOGLE\s*CLOUD|\bWIX\b/i, cat: 'assinaturas', label: 'Software' },
   { re: /SMARTFIT|BIO\s*RITMO|GYMPASS|WELLHUB|PILATES|RD\s*SAUDE|INTEGRALMEDICA/i, cat: 'saude', label: 'Academia e saúde' },

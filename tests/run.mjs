@@ -210,6 +210,36 @@ eq((await parseFile({ kind: 'csv', text: 'a,b\n1,2' })).bank, null, 'CSV desconh
   eq(r.meta.ok, true, 'RecargaPay: soma confere com o total (25,00)');
 }
 
+// ---- Mercado Pago (fatura detalhada, dados sintéticos) ----
+{
+  const r = await parseFile(pdf([
+    line([52, 'Fatura do cartão Mercado Pago']),
+    line([52, 'Total a pagar'], [185, 'Vence em']),
+    line([185, '04/12/2026']),
+    line([44, 'Total'], [475, 'R$ 100,00']),
+    line([40, 'Fechamento da fatura'], [229, '29/11/2026']),
+  ], [
+    line([32, 'Detalhes de consumo']),
+    line([42, 'Movimentações na fatura']),
+    line([42, '03/11'], [94, 'Pagamento da fatura de novembro/2026'], [502, 'R$ 50,00']),
+    line([42, '02/11'], [94, 'LOJA TESTE*ABC'], [512, 'R$ 40,00']),
+    line([42, '09/10'], [94, 'LOJA TESTE*XYZ'], [390, 'Parcela 14 de 18'], [513, 'R$ 30,00']),
+    line([42, '27/11'], [94, 'EC*MELIMAIS'], [396, 'Parcela 1 de 12'], [515, 'R$ 30,00']),
+    line([40, 'Total'], [500, 'R$ 100,00']),
+    line([32, 'Lançamentos futuros']),
+    line([42, '05/12'], [94, 'NAO DEVE ENTRAR'], [512, 'R$ 999,00']),
+  ]));
+  eq(r.bank, 'Mercado Pago', 'Mercado Pago fatura: reconhecida');
+  eq(brief(r.rows), [
+    ['2026-11-02', 40, null, 'LOJA TESTE*ABC'],
+    ['2025-10-09', 30, '14/18', 'LOJA TESTE*XYZ'],
+    ['2026-11-27', 30, '1/12', 'EC*MELIMAIS'],
+  ], 'Mercado Pago fatura: parcelas com data original, pagamento e seções futuras fora');
+  eq(r.meta.ok, true, 'Mercado Pago fatura: soma confere com o total (100,00)');
+  eq(r.meta.refDate, '2026-12-04', 'Mercado Pago fatura: data de referência = vencimento');
+  eq(categorize('EC*MELIMAIS', []).cat, 'assinaturas', 'Meli+ é assinatura');
+}
+
 // ---------- Logos e relatório ----------
 {
   eq(brandFor('NETFLIX.COM')?.id, 'netflix', 'Logo: Netflix');

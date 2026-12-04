@@ -117,10 +117,10 @@ async function render() {
         `<summary><span class="logo logo-cat"><span class="material-symbols-outlined">${c.icon}</span></span>` +
         `<span class="cat-main"><span class="cat-name">${escapeHtml(c.name)}</span><span class="bar"><i style="width:${pct.toFixed(1)}%"></i></span></span>` +
         `<span class="cat-val">${brl(g.total)}<small>${pct.toFixed(0)}% · ${g.items.length}</small></span></summary>` +
-        g.items.map(r => `<div class="tx">${logoHtml(r.desc, r.cat)}<span class="tx-main"><span class="tx-desc">${escapeHtml(r.desc)}</span>` +
+        `<div class="cat-items">` + g.items.map(r => `<div class="tx">${logoHtml(r.desc, r.cat)}<span class="tx-main"><span class="tx-desc">${escapeHtml(r.desc)}</span>` +
           `<small>${fmtDate(r.date)}${r.installment ? ` · parcela ${r.installment.n}/${r.installment.total}` : ''} · ${escapeHtml(r.bank)}</small></span>` +
           `<span class="tx-val${r.amount < 0 ? ' neg' : ''}">${brl(r.amount)}</span></div>`).join('') +
-        `</details>`;
+        `</div></details>`;
     }).join('') + '</div>';
 
   // Assinaturas detectadas
