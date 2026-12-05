@@ -49,21 +49,17 @@
     </section>
   </main>
 
-  <dialog id="pwdDialog" class="dialog" aria-labelledby="pwdTitle">
-    <form method="dialog" id="pwdForm">
-      <span class="material-symbols-outlined dialog-icon" aria-hidden="true">lock</span>
-      <h2 id="pwdTitle" class="md-typescale-headline-small">PDF protegido por senha</h2>
+  <md-dialog id="pwdDialog">
+    <md-icon slot="icon">lock</md-icon>
+    <div slot="headline">PDF protegido por senha</div>
+    <div slot="content" class="pwd-content">
       <p class="md-typescale-body-medium">Digite a senha de <strong id="pwdFile"></strong> para ler a fatura. Ela é usada só neste navegador e não é guardada.</p>
-      <label class="field">
-        <span class="field-label">Senha</span>
-        <input id="pwdInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
-      </label>
-      <p id="pwdError" class="field-error" role="alert" hidden>Senha incorreta. Tente de novo.</p>
-      <div class="dialog-actions">
-        <md-text-button id="pwdCancel" type="button">Cancelar</md-text-button>
-        <md-filled-button id="pwdOk" type="button">Abrir PDF</md-filled-button>
-      </div>
-    </form>
-  </dialog>
+      <md-outlined-text-field id="pwdInput" label="Senha" type="password" autocomplete="off" spellcheck="false"></md-outlined-text-field>
+    </div>
+    <div slot="actions">
+      <md-text-button id="pwdCancel">Cancelar</md-text-button>
+      <md-filled-button id="pwdOk">Abrir PDF</md-filled-button>
+    </div>
+  </md-dialog>
 </body>
 </html>

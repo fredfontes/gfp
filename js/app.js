@@ -48,29 +48,29 @@ function setLine(line, text, busy = false) {
   line.append(text);
 }
 
-// Modal de senha do PDF. Devolve a senha digitada ou null se a pessoa cancelar. A senha não é guardada.
+// Modal de senha do PDF (md-dialog). Devolve a senha digitada ou null se a pessoa cancelar. A senha não é guardada.
 function askPassword(fileName, wrong) {
   const dlg = $('pwdDialog');
   const input = $('pwdInput');
   $('pwdFile').textContent = fileName;
-  $('pwdError').hidden = !wrong;
   input.value = '';
+  input.error = !!wrong;
+  input.errorText = wrong ? 'Senha incorreta. Tente de novo.' : '';
   return new Promise(resolve => {
-    const done = value => {
-      dlg.removeEventListener('close', onClose);
-      resolve(value);
-    };
-    const onClose = () => done(dlg.returnValue === 'ok' && input.value ? input.value : null);
-    dlg.addEventListener('close', onClose);
+    dlg.addEventListener('closed', () => {
+      resolve(dlg.returnValue === 'ok' && input.value ? input.value : null);
+    }, { once: true });
     dlg.returnValue = '';
-    dlg.showModal();
-    input.focus();
+    dlg.show();
+    setTimeout(() => input.focus(), 50);
   });
 }
 
-$('pwdForm').addEventListener('submit', ev => { ev.preventDefault(); $('pwdDialog').close('ok'); }); // Enter
-$('pwdOk').addEventListener('click', () => $('pwdDialog').close('ok'));
-$('pwdCancel').addEventListener('click', () => $('pwdDialog').close('cancel'));
+(function wirePasswordDialog() {
+  $('pwdInput').addEventListener('keydown', ev => { if (ev.key === 'Enter') $('pwdDialog').close('ok'); });
+  $('pwdOk').addEventListener('click', () => $('pwdDialog').close('ok'));
+  $('pwdCancel').addEventListener('click', () => $('pwdDialog').close('cancel'));
+})();
 
 // Abre o PDF, pedindo a senha quantas vezes for preciso. Devolve { pages, password } ou null se cancelado.
 async function openPdf(sniffed, fileName) {
