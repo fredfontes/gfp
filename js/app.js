@@ -115,6 +115,7 @@ async function handleFiles(files) {
         if (!hasText(sniffed.pages)) {
           // PDF só de imagem (ex.: Inter): lê por OCR, no próprio navegador
           setLine(line, `${file.name}: PDF em imagem, lendo por OCR (pode levar cerca de um minuto)...`, true);
+          sniffed.ocr = true;
           try {
             const progress = (p, n) => setLine(line, `${file.name}: OCR, página ${p} de ${n}...`, true);
             sniffed.pages = await ocrPages(sniffed.buf, progress, undefined, opened.password);
@@ -134,7 +135,7 @@ async function handleFiles(files) {
       const { bank, rows, error, meta, notice } = await parseFile(sniffed);
       if (error) { line.textContent = `${file.name}: ${error}`; continue; }
       if (notice && !rows.length) { line.textContent = `${file.name}: ${notice}`; continue; }
-      if (!rows.length) { line.textContent = `${file.name}: não encontrei lançamentos.`; continue; }
+      if (!rows.length) { line.textContent = `${file.name}: não encontrei lançamentos${sniffed.kind === 'pdf' ? ` (banco: ${bank || 'não reconhecido'}; ${sniffed.pages.length} página(s), ${sniffed.text.split('\n').length} linhas lidas${sniffed.ocr ? ' por OCR' : ''})` : ''}.`; continue; }
 
       const id = `${slug(bank)}-${hash.slice(0, 12)}`;
       const refDate = (meta && meta.refDate) || rows.reduce((m, r) => (r.date > m ? r.date : m), '');
@@ -236,7 +237,15 @@ const ICONS = ['shopping_cart', 'restaurant', 'local_cafe', 'fastfood', 'local_b
   'work', 'computer', 'cloud', 'label'];
 let editing = null;
 
-const catOptions = () => view.cats.map(c => `<option value="${escapeHtml(c.name)}"></option>`).join('');
+// Lista própria (a nativa filtra pelo texto já digitado e esconde as outras categorias)
+function showCatList(all) {
+  const q = all ? '' : overrideKey($('edCat').value);
+  const items = view.cats.filter(c => !q || overrideKey(c.name).includes(q));
+  $('edList').innerHTML = items.map(c => `<li role="option" data-id="${escapeHtml(c.id)}" aria-selected="${c.id === editing.catId}"><span class="material-symbols-outlined" style="color:${c.color}">${c.icon}</span>${escapeHtml(c.name)}</li>`).join('');
+  $('edList').hidden = !items.length;
+  $('edCat').setAttribute('aria-expanded', String(!$('edList').hidden));
+}
+const hideCatList = () => { $('edList').hidden = true; $('edCat').setAttribute('aria-expanded', 'false'); };
 
 function paintEditIcon() {
   const r = editing.row;
@@ -258,7 +267,8 @@ function syncCatField() {
   const found = findCategoryByName(view.cats, txt);
   $('edAdd').hidden = !txt || !!found;
   $('edCatHint').textContent = !txt ? `Automática: ${(catById[editing.row.autoCat] || {}).name || ''}` : found ? '' : 'Categoria nova: toque no + (ou confirme) para criá-la.';
-  if (found) editing.catId = found.id;
+  // Trocou para outra categoria existente: o ícone acompanha a categoria
+  if (found && found.id !== editing.catId) { editing.catId = found.id; editing.icon = found.icon; paintEditIcon(); if (!$('edPicker').hidden) paintPicker(); }
 }
 
 function openEdit(id) {
@@ -268,8 +278,8 @@ function openEdit(id) {
   editing = { row, icon: row.icon || '', catId: row.cat };
   $('edName').value = row.name;
   $('edOrig').textContent = `Nome original na fatura: ${row.desc}`;
-  $('edCats').innerHTML = catOptions();
   $('edCat').value = cur ? cur.name : '';
+  hideCatList();
   $('edPicker').hidden = true;
   paintEditIcon();
   syncCatField();
@@ -301,7 +311,19 @@ async function confirmEdit() {
     editing.icon = b.dataset.icon;
     paintPicker(); paintEditIcon();
   });
-  $('edCat').addEventListener('input', syncCatField);
+  $('edCat').addEventListener('input', () => { syncCatField(); showCatList(false); });
+  $('edCat').addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('edList').hidden) { ev.stopPropagation(); hideCatList(); } if (ev.key === 'ArrowDown' && $('edList').hidden) showCatList(true); });
+  $('edToggle').addEventListener('mousedown', ev => ev.preventDefault());
+  $('edToggle').addEventListener('click', () => { if ($('edList').hidden) showCatList(true); else hideCatList(); $('edCat').focus(); });
+  $('edList').addEventListener('mousedown', ev => ev.preventDefault());
+  $('edList').addEventListener('click', ev => {
+    const li = ev.target.closest('li[data-id]');
+    if (!li) return;
+    const c = view.cats.find(x => x.id === li.dataset.id);
+    $('edCat').value = c.name;
+    hideCatList(); syncCatField();
+  });
+  $('edCat').addEventListener('blur', hideCatList);
   $('edAdd').addEventListener('click', async () => {
     const txt = $('edCat').value.trim();
     if (!txt || findCategoryByName(view.cats, txt)) return;
@@ -309,9 +331,9 @@ async function confirmEdit() {
     await saveCategory(c);
     view.cats = allCategoryList([...view.cats.filter(x => x.custom), c]);
     editing.catId = c.id;
-    $('edCats').innerHTML = catOptions();
     $('edCat').value = c.name;
-    syncCatField(); paintEditIcon();
+    editing.icon = c.icon;
+    hideCatList(); syncCatField(); paintEditIcon();
   });
   $('edName').addEventListener('keydown', ev => { if (ev.key === 'Enter') confirmEdit(); });
   $('edOk').addEventListener('click', confirmEdit);

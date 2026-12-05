@@ -100,3 +100,14 @@ main { max-width: 960px; margin: 24px auto; padding: 0 16px; display: grid; gap:
 .ed-cat input:focus { outline: 2px solid var(--md-sys-color-primary); outline-offset: -1px; border-color: transparent; }
 .ed-add { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--md-sys-color-primary); color: #fff; cursor: pointer; display: grid; place-items: center; }
 .ed-add[hidden] { display: none; }
+
+.ed-combo { position: relative; flex: 1; min-width: 0; }
+.ed-combo input { width: 100%; box-sizing: border-box; padding-right: 44px; }
+.ed-toggle { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; cursor: pointer; display: grid; place-items: center; color: #44474e; }
+.ed-toggle:hover { background: rgba(0,0,0,.08); }
+.ed-list { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px 0; list-style: none; max-height: 200px; overflow: auto; background: #fff; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,.25); }
+.ed-list[hidden] { display: none; }
+.ed-list li { display: flex; align-items: center; gap: 12px; padding: 10px 16px; cursor: pointer; }
+.ed-list li:hover, .ed-list li[aria-selected="true"] { background: #e8f0fe; }
+.ed-list .material-symbols-outlined { font-size: 20px; }
+.ed-toggle { overflow: hidden; } .ed-toggle .material-symbols-outlined { width: 24px; overflow: hidden; }

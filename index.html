@@ -70,15 +70,18 @@
       </div>
       <p id="edOrig" class="md-typescale-body-small muted"></p>
       <div id="edPicker" class="ed-picker" hidden></div>
-      <label class="ed-cat">
-        <span class="md-typescale-body-small">Categoria</span>
-        <span class="ed-cat-row">
-          <input id="edCat" list="edCats" autocomplete="off" spellcheck="false" placeholder="Escolha ou digite uma nova">
+      <div class="ed-cat">
+        <label for="edCat" class="md-typescale-body-small">Categoria</label>
+        <div class="ed-cat-row">
+          <div class="ed-combo">
+            <input id="edCat" role="combobox" aria-expanded="false" aria-controls="edList" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Escolha ou digite uma nova">
+            <button type="button" id="edToggle" class="ed-toggle" tabindex="-1" aria-label="Mostrar categorias"><span class="material-symbols-outlined">arrow_drop_down</span></button>
+            <ul id="edList" class="ed-list" role="listbox" hidden></ul>
+          </div>
           <button type="button" id="edAdd" class="ed-add" hidden aria-label="Adicionar nova categoria" title="Adicionar nova categoria"><span class="material-symbols-outlined">add</span></button>
-        </span>
-        <datalist id="edCats"></datalist>
+        </div>
         <span id="edCatHint" class="md-typescale-body-small muted"></span>
-      </label>
+      </div>
     </form>
     <div slot="actions">
       <md-text-button id="edCancel">Cancelar</md-text-button>
