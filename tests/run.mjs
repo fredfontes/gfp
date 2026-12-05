@@ -457,5 +457,13 @@ eq([isPasswordError({ name: 'PasswordException', code: 1 }), isPasswordError(new
   eq(bad[0].cat, 'compras', 'categoria inválida é ignorada');
 }
 
+// Versão igual no app, no service worker e no README
+{
+  const { readFileSync } = await import('node:fs');
+  const { VERSION: v } = await import('../js/version.js');
+  eq(/VERSION = 'gfp-([\d.]+)'/.exec(readFileSync(new URL('../sw.js', import.meta.url), 'utf8'))[1], v, 'versão: sw.js = version.js');
+  eq(/Versão atual: ([\d.]+)/.exec(readFileSync(new URL('../README.md', import.meta.url), 'utf8'))[1], v, 'versão: README = version.js');
+}
+
 console.log(failed ? `\n${failed} teste(s) falharam` : '\nTodos os testes passaram');
 process.exit(failed ? 1 : 0);

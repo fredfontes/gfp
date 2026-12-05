@@ -5,10 +5,12 @@ import { detectSubscriptions, CATEGORIES } from './categories.js';
 import { saveTx, allTx, allRules, allInvoices, saveInvoice, deleteInvoice, clearAll, exportBackup, importBackup, allOverrides, saveOverride, deleteOverride, allCategories, saveCategory } from './db.js';
 import { brandFor } from './brands.js';
 import { categorizeAll, groupByCategory, invoiceStats, invoiceLabel, fmtDate } from './report.js';
+import { VERSION } from './version.js';
 import { sumRows } from './normalize.js';
 import { overrideKey, applyOverrides, buildOverride, mergeOverrides, allCategoryList, makeCategory, findCategoryByName } from './overrides.js';
 
 const $ = id => document.getElementById(id);
+$('appVersion').textContent = VERSION;
 const brl = n => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 let catById = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
 // Estado da tela: lançamentos já com edições aplicadas, lista de categorias e edições (para o modal)
