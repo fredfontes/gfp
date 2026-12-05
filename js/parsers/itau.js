@@ -7,7 +7,7 @@ import { parseBRL, parseDateBR, resolveDate, finalizeRows, isPayment, sumRows } 
 // Cada linha: 'DATA ESTABELECIMENTO [k/N] VALOR' (a linha de baixo, com categoria/cidade ou 'Principal + Juros', não tem data).
 // A data não tem ano e, em parcela k/N, é a da compra original.
 const SPLIT_X = 345;            // PDF com texto: início da coluna direita (página A4 = 595 pt)
-const ROW = /^(\d{2})\/(\d{2})\s+(.+?)(?:\s+(\d{2})\/(\d{2}))?\s+(-\s*)?([\d.]+,\d{2})$/;
+const ROW = /^(\d{2})\/(\d{2})\s+(.+?)(?:\s+(\d{2})\/(\d{2}))?\s+(-\s*)?([\d.]+,\d{1,2})$/;
 const SECTION = /^Lan[çc]amentos(?::\s*(.*)|\s+internacionais.*)$/i;
 const AMOUNT = '([\\d.]+,\\d{2})';
 
@@ -16,7 +16,7 @@ export const fixOcrDates = t => t.replace(/\b(\d{2})\/([MNmn])\b/g, '$1/11');
 
 // Linha cuja data o OCR estragou ('2910', '24N0', '191', '14m'...): o valor é lido normalmente.
 // Tenta recuperar dia e mês; se não der, usa a data da linha anterior (aproximada).
-const LOOSE = /^([^\s]{1,6})\s*[|'—–-]?\s+(.+?)(?:\s+(\d{2})\/(\d{2}))?\s+(-\s*)?([\d.]+,\d{2})$/;
+const LOOSE = /^([^\s]{1,6})\s*[|'—–-]?\s+(.+?)(?:\s+(\d{2})\/(\d{2}))?\s+(-\s*)?([\d.]+,\d{1,2})$/;
 export function guessDayMonth(tok, last) {
   const t = tok.replace(/[^A-Za-z0-9/]/g, '');
   const d = t.match(/^(\d{2})(.*)$/);
@@ -99,13 +99,13 @@ export default {
           const date = resolveDate(+m[1], +m[2], due, installment ? installment.n - 1 : 0);
           last = { day: +m[1], mo: +m[2], date: installment ? last && last.date : date, installment };
           if (installment || !last.date) last.date = date;
-          rows.push({ date, desc: title, amount: m[6] ? -value : value, installment });
+          rows.push({ date, desc: title, amount: m[6] ? -value : value, installment, cut: /,\d$/.test(m[7]) });
           continue;
         }
         // Linha com a data ilegível
         if (/Principal|D[óo]lar|\b(USD|BRL|EUR)\b|^Total|Limite|Juros/i.test(t)) continue;
         const ml = t.match(LOOSE);
-        if (!ml || /,\d{2}$/.test(ml[1]) || (!/\d/.test(ml[1]) && ml[1].length > 3)) continue;
+        if (!ml || /,\d{1,2}$/.test(ml[1]) || (!/\d/.test(ml[1]) && ml[1].length > 3)) continue;
         const title = ml[2].trim().replace(/^[|—–-]\s*/, '');
         if (isPayment(title)) continue;
         let installment = null;
@@ -120,14 +120,42 @@ export default {
           approx++;
         }
         const value = parseBRL(ml[6]);
-        rows.push({ date, desc: title, amount: ml[5] ? -value : value, installment });
+        rows.push({ date, desc: title, amount: ml[5] ? -value : value, installment, cut: /,\d$/.test(ml[6]) });
       }
     }
+
+    // OCR às vezes perde um dígito dos centavos ('221,1' em vez de '221,71', '47,9' em vez de '47,91').
+    // O dígito perdido pode ser o último ou o do meio; o total da fatura decide quando só uma combinação fecha a conta.
+    const cut = rows.filter(r => r.cut && r.amount > 0);
+    let cutNotice = '';
+    if (cut.length) {
+      const cents = r => Math.round(r.amount * 100);
+      const target = statedTotal == null ? null : Math.round(statedTotal * 100) - rows.reduce((a, r) => a + (cut.includes(r) ? 0 : cents(r)), 0);
+      const options = cut.map(r => {
+        const c = cents(r), whole = Math.floor(c / 100) * 100, t = (c % 100) / 10; // 'I,t'
+        const set = new Set();
+        for (let x = 0; x <= 9; x++) { set.add(whole + t * 10 + x); set.add(whole + x * 10 + t); }
+        return [...set];
+      });
+      let found = [];
+      const walk = (i, acc, pick) => {
+        if (found.length > 1) return;
+        if (i === options.length) { if (acc === target) found.push(pick.slice()); return; }
+        for (const v of options[i]) { pick.push(v); walk(i + 1, acc + v, pick); pick.pop(); }
+      };
+      if (target != null && cut.length <= 3) walk(0, 0, []);
+      if (found.length === 1) cut.forEach((r, i) => { r.amount = found[0][i] / 100; });
+      else cutNotice = `${cut.length} valor(es) vieram cortados no OCR (falta um dígito dos centavos); confira os lançamentos.`;
+    }
+    for (const r of rows) delete r.cut;
 
     const final = await finalizeRows('Itaú', rows);
     const sum = sumRows(final);
     const out = { rows: final, meta: { dueDate: due, refDate: due, statedTotal, sum, ok: statedTotal == null || (Math.abs(sum - statedTotal) < 0.01) } };
-    if (approx) out.notice = `${approx} lançamento(s) com a data ilegível no OCR ficaram com a data aproximada.`;
+    const notes = [];
+    if (approx) notes.push(`${approx} lançamento(s) com a data ilegível no OCR ficaram com a data aproximada.`);
+    if (cutNotice) notes.push(cutNotice);
+    if (notes.length) out.notice = notes.join(' ');
     return out;
   },
 };

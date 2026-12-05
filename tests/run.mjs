@@ -380,6 +380,19 @@ eq((await parseFile({ kind: 'csv', text: 'a,b\n1,2' })).bank, null, 'CSV desconh
   eq(r.rows.find(x => x.desc === 'LOJA TRES').date, '2026-10-29', 'Itaú OCR: "2910" = 29/10');
   eq(r.meta.ok, true, 'Itaú OCR: soma confere com o total declarado (400,00)');
 }
+// Itaú OCR: valor com um dígito perdido é completado pelo total da fatura (só quando uma combinação fecha a conta)
+{
+  const t = x => ({ y: 0, text: x, items: [] });
+  const mk = (a, b, total) => [{ lines: ['Vencimento: 02/12/2026', 'Emissão: 25/11/2026', `Lançamentos atuais ${total}`].map(t) },
+    { lines: ['Itaú', 'Lançamentos: compras e saques', `30/10 LOJA UM ${a}`, `29/10 LOJA DOIS ${b}`, 'O Total dos lançamentos atuais'].map(t) }];
+  const run = async (a, b, total) => { const p = mk(a, b, total); return parseFile({ kind: 'pdf', pages: p, text: pagesToText(p) }); };
+  let r = await run('221,1', '47,9', '269,62');
+  eq(r.rows.map(x => x.amount).sort((a, b) => a - b), [47.91, 221.71], 'Itaú OCR: dígito do meio e do fim recuperados pelo total');
+  eq(r.meta.ok, true, 'Itaú OCR: soma confere após recuperar dígitos');
+  r = await run('221,1', '47,91', '999,99');
+  eq(r.meta.ok, false, 'Itaú OCR: sem combinação que feche, não inventa valor');
+  eq(/cortados/.test(r.notice || ''), true, 'Itaú OCR: avisa valor cortado');
+}
 {
   eq([guessDayMonth('24N0', null), guessDayMonth('191', null), guessDayMonth('250', null), guessDayMonth('0111', null), guessDayMonth('vm', null)],
     [{ day: 24, mo: 10 }, { day: 19, mo: 11 }, { day: 25, mo: 10 }, { day: 1, mo: 11 }, null], 'guessDayMonth');

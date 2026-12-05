@@ -7,7 +7,7 @@ Tudo roda no navegador: nenhum arquivo é enviado a servidor. Os dados ficam no 
 - App estático (GitHub Pages), instalável como PWA
 - Material 3 (Material Web via esm.run)
 - Detecção automática do tipo de arquivo e do banco
-- Versão atual: 0.14
+- Versão atual: 0.15
 
 ## Suporte por banco
 
@@ -24,7 +24,7 @@ Legenda: **Funcional** = validado com fatura real, soma confere com o total; **P
 | RecargaPay | PDF | Funcional |
 | Mercado Pago | PDF (fatura detalhada) | Funcional |
 | Mercado Pago | PDF (só boleto) | Sem lançamentos: o app avisa e pede a fatura detalhada |
-| Itaú | PDF (texto, gerado no app) e PDF imagem (e-mail, via OCR) | Funcional; no OCR a data de alguns lançamentos pode ficar aproximada (a tela avisa) e a conferência do total sinaliza diferenças |
+| Itaú | PDF (texto, gerado no app) e PDF imagem (e-mail, via OCR) | Funcional; no OCR a data de alguns lançamentos pode ficar aproximada (a tela avisa) e a conferência do total sinaliza diferenças. Valor com um dígito perdido pelo OCR é completado quando o total da fatura fecha a conta. Também funciona com o PDF salvo por "Imprimir" no Android (vira imagem) |
 | Santander | PDF imagem (via OCR) | Funcional (OCR por colunas; conferido com o total da fatura) |
 | Banco do Brasil (Ourocard) | PDF | Funcional |
 | Caixa | PDF | Funcional |
