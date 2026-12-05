@@ -246,16 +246,38 @@ const ICONS = ['shopping_cart', 'restaurant', 'local_cafe', 'fastfood', 'local_b
   'work', 'computer', 'cloud', 'label'];
 let editing = null;
 
-// Lista própria (a nativa filtra pelo texto já digitado e esconde as outras categorias)
+// Lista própria (a nativa filtra pelo texto já digitado e esconde as outras categorias).
+// Usa a camada superior do navegador (popover): fica por cima do modal e não é cortada pela rolagem dele.
+const listOpen = () => $('edList').matches(':popover-open') || $('edList').classList.contains('inline-open');
+function placeCatList() {
+  const list = $('edList'), r = $('edCat').getBoundingClientRect();
+  const below = innerHeight - r.bottom - 12, above = r.top - 12;
+  const up = below < 150 && above > below;
+  list.style.left = `${r.left}px`;
+  list.style.width = `${r.width}px`;
+  list.style.maxHeight = `${Math.max(100, Math.min(240, up ? above : below))}px`;
+  list.style.top = up ? 'auto' : `${r.bottom + 4}px`;
+  list.style.bottom = up ? `${innerHeight - r.top + 4}px` : 'auto';
+}
 function showCatList(all) {
   const q = all ? '' : overrideKey($('edCat').value);
   const items = view.cats.filter(c => !q || overrideKey(c.name).includes(q));
   $('edList').innerHTML = items.map(c => `<li role="option" data-id="${escapeHtml(c.id)}" aria-selected="${c.id === editing.catId}"><span class="material-symbols-outlined" style="color:${c.color}">${c.icon}</span>${escapeHtml(c.name)}</li>`).join('');
-  $('edList').hidden = !items.length;
-  $('edCat').setAttribute('aria-expanded', String(!$('edList').hidden));
+  if (!items.length) { hideCatList(); return; }
+  if ($('edList').showPopover) {
+    placeCatList();
+    if (!listOpen()) $('edList').showPopover();
+  } else {
+    $('edList').classList.add('inline-open'); // navegador sem popover: lista dentro do modal
+  }
+  $('edCat').setAttribute('aria-expanded', 'true');
 }
-const hideCatList = () => { $('edList').hidden = true; $('edCat').setAttribute('aria-expanded', 'false'); };
-
+function hideCatList() {
+  const l = $('edList');
+  if (l.hidePopover && l.matches(':popover-open')) l.hidePopover();
+  l.classList.remove('inline-open');
+  $('edCat').setAttribute('aria-expanded', 'false');
+}
 function paintEditIcon() {
   const r = editing.row;
   const cat = view.cats.find(c => c.id === editing.catId) || catById[r.autoCat] || catById.outros;
@@ -321,9 +343,9 @@ async function confirmEdit() {
     paintPicker(); paintEditIcon();
   });
   $('edCat').addEventListener('input', () => { syncCatField(); showCatList(false); });
-  $('edCat').addEventListener('keydown', ev => { if (ev.key === 'Escape' && !$('edList').hidden) { ev.stopPropagation(); hideCatList(); } if (ev.key === 'ArrowDown' && $('edList').hidden) showCatList(true); });
+  $('edCat').addEventListener('keydown', ev => { if (ev.key === 'Escape' && listOpen()) { ev.stopPropagation(); hideCatList(); } if (ev.key === 'ArrowDown' && !listOpen()) showCatList(true); });
   $('edToggle').addEventListener('mousedown', ev => ev.preventDefault());
-  $('edToggle').addEventListener('click', () => { if ($('edList').hidden) showCatList(true); else hideCatList(); $('edCat').focus(); });
+  $('edToggle').addEventListener('click', () => { if (!listOpen()) showCatList(true); else hideCatList(); $('edCat').focus(); });
   $('edList').addEventListener('mousedown', ev => ev.preventDefault());
   $('edList').addEventListener('click', ev => {
     const li = ev.target.closest('li[data-id]');
@@ -333,6 +355,8 @@ async function confirmEdit() {
     hideCatList(); syncCatField();
   });
   $('edCat').addEventListener('blur', hideCatList);
+  addEventListener('resize', () => { if (listOpen()) placeCatList(); });
+  $('editDialog').addEventListener('closed', hideCatList);
   $('edAdd').addEventListener('click', async () => {
     const txt = $('edCat').value.trim();
     if (!txt || findCategoryByName(view.cats, txt)) return;
@@ -396,7 +420,7 @@ input.addEventListener('change', () => { handleFiles([...input.files]); input.va
 $('backup').addEventListener('click', async () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(await exportBackup());
-  a.download = `gfp-backup-${new Date().toISOString().slice(0, 10)}.json`;
+  a.download = `pfm-backup-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   URL.revokeObjectURL(a.href);
 });

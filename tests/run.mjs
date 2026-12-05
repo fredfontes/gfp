@@ -474,7 +474,7 @@ eq([isPasswordError({ name: 'PasswordException', code: 1 }), isPasswordError(new
 {
   const { readFileSync } = await import('node:fs');
   const { VERSION: v } = await import('../js/version.js');
-  eq(/VERSION = 'gfp-([\d.]+)'/.exec(readFileSync(new URL('../sw.js', import.meta.url), 'utf8'))[1], v, 'versão: sw.js = version.js');
+  eq(/VERSION = 'pfm-([\d.]+)'/.exec(readFileSync(new URL('../sw.js', import.meta.url), 'utf8'))[1], v, 'versão: sw.js = version.js');
   eq(/Versão atual: ([\d.]+)/.exec(readFileSync(new URL('../README.md', import.meta.url), 'utf8'))[1], v, 'versão: README = version.js');
 }
 

@@ -3,13 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>GFP - Gestor Financeiro</title>
+  <title>PFM - Personal Finance Manager</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <meta name="theme-color" content="#1a73e8">
   <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="GFP">
+  <meta name="apple-mobile-web-app-title" content="PFM">
+  <link rel="preload" href="./fonts/poppins-bold-latin.woff" as="font" type="font/woff" crossorigin>
   <link rel="stylesheet" href="./css/app.css">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined">
@@ -22,7 +23,7 @@
 </head>
 <body>
   <header class="topbar">
-    <span class="md-typescale-title-large">GFP</span>
+    <a class="brand" href="./" aria-label="PFM - Personal Finance Manager"><img src="./icons/icon.svg" alt="" width="36" height="36"><span class="brand-name">PFM</span></a>
     <span class="privacy md-typescale-body-small">Seus arquivos ficam só neste navegador</span>
     <md-text-button id="install" hidden>Instalar app</md-text-button>
   </header>
@@ -78,7 +79,7 @@
           <div class="ed-combo">
             <input id="edCat" role="combobox" aria-expanded="false" aria-controls="edList" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Escolha ou digite uma nova">
             <button type="button" id="edToggle" class="ed-toggle" tabindex="-1" aria-label="Mostrar categorias"><span class="material-symbols-outlined">arrow_drop_down</span></button>
-            <ul id="edList" class="ed-list" role="listbox" hidden></ul>
+            <ul id="edList" class="ed-list" role="listbox" popover="manual"></ul>
           </div>
           <button type="button" id="edAdd" class="ed-add" hidden aria-label="Adicionar nova categoria" title="Adicionar nova categoria"><span class="material-symbols-outlined">add</span></button>
         </div>

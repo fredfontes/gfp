@@ -1,3 +1,4 @@
+// Nome histórico do banco (o app se chamava GFP): mantido para não perder os dados já guardados no navegador.
 const DB_NAME = 'gfp';
 const DB_VERSION = 3; // v2: 'invoices' (uma pílula por fatura); v3: 'overrides' (edições) e 'categories' (criadas pela pessoa)
 

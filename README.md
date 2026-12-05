@@ -1,13 +1,13 @@
-# GFP
+# PFM - Personal Finance Manager
 
-Gestor financeiro pessoal que lê faturas de cartão de crédito e categoriza os gastos. Nome provisório.
+Personal Finance Manager: lê faturas de cartão de crédito e categoriza os gastos.
 
 Tudo roda no navegador: nenhum arquivo é enviado a servidor. Os dados ficam no IndexedDB do próprio aparelho.
 
 - App estático (GitHub Pages), instalável como PWA
 - Material 3 (Material Web via esm.run)
 - Detecção automática do tipo de arquivo e do banco
-- Versão atual: 0.16
+- Versão atual: 0.18
 
 ## Suporte por banco
 
@@ -81,3 +81,7 @@ nome/apelido, a categoria (lista com as existentes; digitando uma nova aparece o
 O nome original da fatura nunca é alterado: a edição fica guardada à parte e vale para toda fatura futura com o
 mesmo nome. As edições entram no backup (versão 3). `data/defaults.json` traz edições padrão do projeto
 (as suas prevalecem). Não coloque ali dados pessoais: o repositório é público.
+
+## Marca e fonte
+
+A barra de título mostra o ícone do app (celular) ou ícone + "PFM" (computador). O nome usa Poppins Bold (Google Fonts, licença OFL), guardada em `fonts/` para funcionar sem internet.

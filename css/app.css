@@ -1,3 +1,4 @@
+@font-face { font-family: 'Poppins PFM'; font-weight: 700; font-style: normal; font-display: swap; src: url('../fonts/poppins-bold-latin.woff') format('woff'); }
 :root {
   --md-sys-color-primary: #1a73e8;
   --md-sys-color-surface: #fdfbff;
@@ -113,3 +114,15 @@ main { max-width: 960px; margin: 24px auto; padding: 0 16px; display: grid; gap:
 .ed-toggle { overflow: hidden; } .ed-toggle .material-symbols-outlined { width: 24px; overflow: hidden; }
 
 .app-version { max-width: 960px; margin: 0 auto 16px; padding: 0 16px; text-align: right; color: #747780; }
+
+/* Marca: só o ícone no celular; ícone + nome no computador */
+.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: #0b3a8c; }
+.brand img { display: block; width: 36px; height: 36px; border-radius: 9px; }
+.brand-name { font-family: 'Poppins PFM', Poppins, system-ui, sans-serif; font-weight: 700; font-size: 26px; letter-spacing: .5px; line-height: 1; }
+@media (max-width: 599px) { .brand-name { display: none; } }
+
+/* Lista de categorias: na camada superior (popover), então não é cortada pelo modal */
+.ed-list { position: fixed; inset: auto; margin: 0; z-index: 10; border: 0; box-sizing: border-box; }
+.ed-list:not(:popover-open):not(.inline-open) { display: none; }
+.ed-list.inline-open { position: static; display: block; width: auto !important; margin-top: 4px; }
+@supports not selector(:popover-open) { .ed-list:not(.inline-open) { display: none; } }

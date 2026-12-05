@@ -1,0 +1,5 @@
+Poppins Bold (subconjunto Latin, convertido para WOFF) - usada só no nome "PFM" da barra de título.
+Fonte do Google Fonts: https://fonts.google.com/specimen/Poppins
+Copyright The Poppins Project Authors (https://github.com/itfoundry/Poppins)
+Licença: SIL Open Font License 1.1 - https://openfontlicense.org
+A fonte é servida deste mesmo repositório, então funciona sem internet.

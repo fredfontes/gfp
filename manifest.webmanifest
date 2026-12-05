@@ -1,6 +1,6 @@
 {
-  "name": "GFP - Gestor Financeiro Pessoal",
-  "short_name": "GFP",
+  "name": "PFM - Personal Finance Manager",
+  "short_name": "PFM",
   "description": "Analise suas faturas de cartão direto no navegador. Seus dados não saem do aparelho.",
   "lang": "pt-BR",
   "start_url": "./index.html",
