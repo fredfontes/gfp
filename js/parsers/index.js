@@ -23,7 +23,8 @@ export function pickParser(sniffed) {
 }
 
 export async function parseFile(sniffed) {
-  const best = pickParser(sniffed);
+  // `sniffed.parser`: banco já reconhecido na primeira leitura por OCR (a releitura em colunas pode perder o título)
+  const best = sniffed.parser || pickParser(sniffed);
   if (!best) {
     return { bank: null, rows: [], error: 'Não reconheci este arquivo. Em breve, mais bancos.' };
   }

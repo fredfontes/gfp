@@ -478,5 +478,16 @@ eq([isPasswordError({ name: 'PasswordException', code: 1 }), isPasswordError(new
   eq(/Versão atual: ([\d.]+)/.exec(readFileSync(new URL('../README.md', import.meta.url), 'utf8'))[1], v, 'versão: README = version.js');
 }
 
+// Santander: reconhece mesmo sem o nome (logo é imagem) e com título meio errado
+{
+  const pg = lines => [{ lines: lines.map(x => ({ y: 0, text: x, items: [] })) }];
+  const p = pg(['Total a Pagar Vencimento', 'R$ 100,00 16/11/2026', 'Detalhamento da Fatura', '05/11 LOJA TESTE 100,00', 'Saldo Desta Fatura R$ 100,00']);
+  const r = await parseFile({ kind: 'pdf', pages: p, text: pagesToText(p) });
+  eq([r.bank, r.rows.length, r.meta.ok], ['Santander', 1, true], 'Santander: reconhecido sem o nome no OCR');
+  const p2 = pg(['Santander', 'Total a Pagar Vencimento', 'R$ 100,00 16/11/2026', 'Detalhamente da Fatura', '05/11 LOJA TESTE 100,00']);
+  const r2 = await parseFile({ kind: 'pdf', pages: p2, text: pagesToText(p2) });
+  eq([r2.bank, r2.rows.length], ['Santander', 1], 'Santander: título com erro de OCR');
+}
+
 console.log(failed ? `\n${failed} teste(s) falharam` : '\nTodos os testes passaram');
 process.exit(failed ? 1 : 0);

@@ -125,6 +125,7 @@ async function handleFiles(files) {
             sniffed.pages = await ocrPages(sniffed.buf, progress, undefined, opened.password);
             // Faturas em duas colunas (Itaú, Santander): relê em colunas e com mais resolução
             const hint = pickParser({ ...sniffed, text: pagesToText(sniffed.pages) });
+            if (hint) sniffed.parser = hint;
             if (hint && hint.ocrSplits) {
               sniffed.pages = await ocrPages(sniffed.buf, (p, n) => setLine(line, `${file.name}: OCR em colunas, página ${p} de ${n}...`, true), undefined, opened.password, { splits: hint.ocrSplits });
             }

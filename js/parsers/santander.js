@@ -12,7 +12,11 @@ export default {
   ocrSplits,
 
   detect({ kind, text }) {
-    return kind === 'pdf' && /Santander/i.test(text) && /Detalhamento da Fatura/i.test(text) ? 0.9 : 0;
+    // OCR de PDF impresso/baixa resolução pode errar o título; qualquer um dos marcadores da fatura basta
+    if (kind !== 'pdf') return 0;
+    if (/Santander/i.test(text) && /Detalham|Saldo Desta Fatura|Total a Pagar|Pagamento M[íi]nimo/i.test(text)) return 0.9;
+    // o logo é imagem e o OCR pode não lê-lo: dois títulos próprios desta fatura bastam
+    return /Detalham\w* da Fatura/i.test(text) && /Saldo Desta Fatura/i.test(text) ? 0.6 : 0;
   },
 
   async parse({ pages }) {
@@ -27,9 +31,9 @@ export default {
     const statedTotal = mTot ? parseBRL(mTot[1]) : null;
 
     const rows = [];
-    let inDetail = false;
+    let inDetail = !/Detalham/i.test(full); // sem o título (OCR ruim), lê desde o começo
     for (const t of lines) {
-      if (/Detalhamento da Fatura/i.test(t)) inDetail = true;
+      if (/Detalham/i.test(t)) inDetail = true;
       if (!inDetail) continue;
       for (const m of t.matchAll(ROW)) {
         const value = parseBRL(m[6]);
