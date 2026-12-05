@@ -1,5 +1,5 @@
-// Mantenha VERSION alinhada com a versão do README e do backup (0.12 -> gfp-0.12) para o cache atualizar.
-const VERSION = 'gfp-0.12';
+// Mantenha VERSION alinhada com a versão do README e do backup (0.13 -> gfp-0.13) para o cache atualizar.
+const VERSION = 'gfp-0.13';
 const APP_SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/app.css',
@@ -10,7 +10,7 @@ const APP_SHELL = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(APP_SHELL)));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(APP_SHELL.map(u => new Request(u, { cache: 'reload' })))));
   self.skipWaiting();
 });
 
@@ -28,7 +28,9 @@ self.addEventListener('fetch', e => {
   e.respondWith(
     caches.open(VERSION).then(async cache => {
       const cached = await cache.match(e.request);
-      const network = fetch(e.request).then(res => {
+      // Sem passar pelo cache HTTP do navegador (o GitHub Pages guarda ~10 min): evita misturar arquivos de versões diferentes
+      const fresh = new URL(e.request.url).origin === self.location.origin ? new Request(e.request.url, { cache: 'no-cache' }) : e.request;
+      const network = fetch(fresh).then(res => {
         if (res.ok || res.type === 'opaque') cache.put(e.request, res.clone());
         return res;
       }).catch(() => cached);
