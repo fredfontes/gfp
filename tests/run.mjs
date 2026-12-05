@@ -5,7 +5,7 @@ import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { parseBRL, parseDateBR, inferYear, splitInstallment, resolveDate } from '../js/normalize.js';
 import { categorize, detectSubscriptions } from '../js/categories.js';
-import { pagesToText } from '../js/pdf.js';
+import { pagesToText, isPasswordError } from '../js/pdf.js';
 import { parseFile } from '../js/parsers/index.js';
 import { brandFor } from '../js/brands.js';
 import { groupByCategory, invoiceStats, invoiceLabel, monthLabel, fmtDate } from '../js/report.js';
@@ -350,6 +350,9 @@ eq((await parseFile({ kind: 'csv', text: 'a,b\n1,2' })).bank, null, 'CSV desconh
   ], 'Inter: data com ano, parcela, vírgula perdida no OCR, crédito, pagamento fora');
   eq([r.meta.ok, r.meta.refDate], [true, '2026-10-10'], 'Inter: soma confere (467,62) e vencimento');
 }
+
+// ---- PDF com senha ----
+eq([isPasswordError({ name: 'PasswordException', code: 1 }), isPasswordError(new Error('x')), isPasswordError(null)], [true, false, false], 'isPasswordError');
 
 // ---------- Logos e relatório ----------
 {

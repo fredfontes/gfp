@@ -1,6 +1,6 @@
 import { sniff } from './detect.js';
 import { parseFile } from './parsers/index.js';
-import { extractPages, pagesToText, hasText, ocrPages } from './pdf.js';
+import { extractPages, pagesToText, hasText, ocrPages, isPasswordError } from './pdf.js';
 import { detectSubscriptions, CATEGORIES } from './categories.js';
 import { saveTx, allTx, allRules, allInvoices, saveInvoice, deleteInvoice, clearAll, exportBackup, importBackup } from './db.js';
 import { brandFor } from './brands.js';
@@ -34,26 +34,81 @@ function logoHtml(desc, cat) {
   return `<span class="logo logo-cat" style="--c:${c.color}" title="${escapeHtml(c.name)}"><span class="material-symbols-outlined">${c.icon}</span></span>`;
 }
 
+
+// Linha de status; `busy` mostra a ampulheta animada (leitura demorada, como o OCR).
+function setLine(line, text, busy = false) {
+  line.textContent = '';
+  if (busy) {
+    const i = document.createElement('span');
+    i.className = 'material-symbols-outlined hourglass';
+    i.setAttribute('aria-hidden', 'true');
+    i.textContent = 'hourglass_top';
+    line.append(i, ' ');
+  }
+  line.append(text);
+}
+
+// Modal de senha do PDF. Devolve a senha digitada ou null se a pessoa cancelar. A senha não é guardada.
+function askPassword(fileName, wrong) {
+  const dlg = $('pwdDialog');
+  const input = $('pwdInput');
+  $('pwdFile').textContent = fileName;
+  $('pwdError').hidden = !wrong;
+  input.value = '';
+  return new Promise(resolve => {
+    const done = value => {
+      dlg.removeEventListener('close', onClose);
+      resolve(value);
+    };
+    const onClose = () => done(dlg.returnValue === 'ok' && input.value ? input.value : null);
+    dlg.addEventListener('close', onClose);
+    dlg.returnValue = '';
+    dlg.showModal();
+    input.focus();
+  });
+}
+
+$('pwdForm').addEventListener('submit', ev => { ev.preventDefault(); $('pwdDialog').close('ok'); }); // Enter
+$('pwdOk').addEventListener('click', () => $('pwdDialog').close('ok'));
+$('pwdCancel').addEventListener('click', () => $('pwdDialog').close('cancel'));
+
+// Abre o PDF, pedindo a senha quantas vezes for preciso. Devolve { pages, password } ou null se cancelado.
+async function openPdf(sniffed, fileName) {
+  let password;
+  for (;;) {
+    try {
+      return { pages: await extractPages(sniffed.buf, undefined, password), password };
+    } catch (e) {
+      if (!isPasswordError(e)) throw e;
+      // code 2 = a senha digitada estava errada
+      password = await askPassword(fileName, e.code === 2);
+      if (password === null) return null;
+    }
+  }
+}
+
 async function handleFiles(files) {
   const status = $('status');
   status.innerHTML = '';
   for (const file of files) {
     const line = document.createElement('p');
-    line.textContent = `Lendo ${file.name}...`;
+    setLine(line, `Lendo ${file.name}...`, true);
     status.append(line);
     try {
       const sniffed = await sniff(file);
       const hash = await sha256(sniffed.buf || await file.arrayBuffer());
       if (sniffed.kind === 'pdf') {
-        sniffed.pages = await extractPages(sniffed.buf);
+        const opened = await openPdf(sniffed, file.name);
+        if (!opened) { setLine(line, `${file.name}: PDF protegido por senha; envio cancelado.`); continue; }
+        sniffed.pages = opened.pages;
         if (!hasText(sniffed.pages)) {
           // PDF só de imagem (ex.: Inter): lê por OCR, no próprio navegador
-          line.textContent = `${file.name}: PDF em imagem, lendo por OCR (pode levar cerca de um minuto)...`;
+          setLine(line, `${file.name}: PDF em imagem, lendo por OCR (pode levar cerca de um minuto)...`, true);
           try {
-            sniffed.pages = await ocrPages(sniffed.buf, (p, n) => { line.textContent = `${file.name}: OCR, página ${p} de ${n}...`; });
+            sniffed.pages = await ocrPages(sniffed.buf, (p, n) => setLine(line, `${file.name}: OCR, página ${p} de ${n}...`, true), undefined, opened.password);
           } catch (e) {
             console.error(e);
-            line.textContent = `${file.name}: este PDF é uma imagem e o leitor de OCR não carregou (precisa de internet na primeira vez). Tente de novo online.`;
+            setLine(line, `${file.name}: este PDF é uma imagem e o leitor de OCR não carregou (precisa de internet na primeira vez). Tente de novo online.`);
             continue;
           }
         }

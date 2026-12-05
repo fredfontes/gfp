@@ -1,5 +1,5 @@
-// Mantenha VERSION alinhada com a versão do README e do backup (0.07 -> gfp-0.07) para o cache atualizar.
-const VERSION = 'gfp-0.07';
+// Mantenha VERSION alinhada com a versão do README e do backup (0.08 -> gfp-0.08) para o cache atualizar.
+const VERSION = 'gfp-0.08';
 const APP_SHELL = [
   './', './index.html', './manifest.webmanifest',
   './css/app.css',

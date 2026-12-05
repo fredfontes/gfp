@@ -19,9 +19,9 @@ export function loadPdfjs() {
 
 // pages: [{ lines: [{ y, text, items: [{ x, w, str }] }] }]
 // `lib` é injetável para testar em Node com o pdfjs-dist local.
-export async function extractPages(buf, lib) {
+export async function extractPages(buf, lib, password) {
   lib = lib || await loadPdfjs();
-  const doc = await lib.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise;
+  const doc = await lib.getDocument({ data: new Uint8Array(buf.slice(0)), password }).promise;
   const pages = [];
   for (let p = 1; p <= doc.numPages; p++) {
     const page = await doc.getPage(p);
@@ -61,10 +61,13 @@ const TESS_URL = `https://cdn.jsdelivr.net/npm/tesseract.js@${TESS_VERSION}/dist
 
 export const hasText = pages => pages.some(p => p.lines.length > 0);
 
+// PDF com senha: PasswordException (code 1 = precisa de senha, 2 = senha incorreta). A senha só vive em memória.
+export const isPasswordError = e => !!e && e.name === 'PasswordException';
+
 // Devolve o mesmo formato de extractPages. `onProgress(paginaAtual, total)` é opcional.
-export async function ocrPages(buf, onProgress, lib) {
+export async function ocrPages(buf, onProgress, lib, password) {
   lib = lib || await loadPdfjs();
-  const doc = await lib.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise;
+  const doc = await lib.getDocument({ data: new Uint8Array(buf.slice(0)), password }).promise;
   const T = await import(TESS_URL);
   const createWorker = T.createWorker || (T.default && T.default.createWorker);
   const worker = await createWorker('por');

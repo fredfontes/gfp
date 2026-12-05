@@ -7,7 +7,7 @@ Tudo roda no navegador: nenhum arquivo é enviado a servidor. Os dados ficam no 
 - App estático (GitHub Pages), instalável como PWA
 - Material 3 (Material Web via esm.run)
 - Detecção automática do tipo de arquivo e do banco
-- Versão atual: 0.07
+- Versão atual: 0.08
 
 ## Suporte por banco
 
@@ -68,3 +68,8 @@ comentários de código: use exemplos inventados.
 - Clique numa categoria para ver os lançamentos dela.
 - Logos de empresas conhecidas ficam embutidos no app (nenhuma requisição externa, então nenhum servidor fica sabendo onde você compra). Marcas sem logo disponível usam uma sigla colorida; o restante usa o ícone da categoria.
 - Origem dos desenhos: [Simple Icons](https://simpleicons.org) (CC0 1.0) via react-icons; Amazon, Xbox e Microsoft de [Font Awesome Free](https://fontawesome.com/license/free) (CC BY 4.0). Logos e nomes são marcas registradas de seus donos e servem apenas para identificar o estabelecimento.
+
+## PDF com senha e leitura demorada (0.08)
+
+- Se o PDF tiver senha, o app abre uma janela pedindo a senha. Ela é usada só para abrir aquele arquivo, fica apenas na memória e nunca é salva. Senha errada reabre a janela com aviso; cancelar pula o arquivo.
+- Enquanto o app lê (principalmente o OCR do Inter), a linha de status mostra uma ampulheta animada.
