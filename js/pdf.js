@@ -2,9 +2,10 @@
 // porque em fatura de cartão a tabela só faz sentido agrupando os trechos pela altura (y).
 
 // Versão fixada. O worker vem do mesmo CDN.
-const PDFJS_VERSION = '4.10.38';
-const PDFJS_URL = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/pdf.min.mjs`;
-const WORKER_URL = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build/pdf.worker.min.mjs`;
+// Mesma versão (build legacy, mais compatível) usada nos testes locais com as faturas reais.
+const PDFJS_VERSION = '6.2.108';
+const PDFJS_URL = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/legacy/build/pdf.min.mjs`;
+const WORKER_URL = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/legacy/build/pdf.worker.min.mjs`;
 
 let libPromise;
 export function loadPdfjs() {

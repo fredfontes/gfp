@@ -114,12 +114,14 @@ async function handleFiles(files) {
         const opened = await openPdf(sniffed, file.name);
         if (!opened) { setLine(line, `${file.name}: PDF protegido por senha; envio cancelado.`); continue; }
         sniffed.pages = opened.pages;
-        if (!hasText(sniffed.pages)) {
-          // PDF só de imagem (ex.: Inter): lê por OCR, no próprio navegador
-          setLine(line, `${file.name}: PDF em imagem, lendo por OCR (pode levar cerca de um minuto)...`, true);
-          sniffed.ocr = true;
+        sniffed.text = pagesToText(sniffed.pages);
+        // Sem texto (PDF só imagem) ou com texto que nenhum banco reconhece (texto corrompido): lê por OCR
+        if (!hasText(sniffed.pages) || !pickParser(sniffed)) {
+          setLine(line, `${file.name}: lendo a fatura como imagem (OCR, pode levar cerca de um minuto)...`, true);
+          const textPages = sniffed.pages;
           try {
             const progress = (p, n) => setLine(line, `${file.name}: OCR, página ${p} de ${n}...`, true);
+            sniffed.ocr = true;
             sniffed.pages = await ocrPages(sniffed.buf, progress, undefined, opened.password);
             // Faturas em duas colunas (Itaú, Santander): relê em colunas e com mais resolução
             const hint = pickParser({ ...sniffed, text: pagesToText(sniffed.pages) });
@@ -128,14 +130,18 @@ async function handleFiles(files) {
             }
           } catch (e) {
             console.error(e);
-            setLine(line, `${file.name}: este PDF é uma imagem e o leitor de OCR não carregou (precisa de internet na primeira vez). Tente de novo online.`);
-            continue;
+            if (!hasText(textPages)) {
+              setLine(line, `${file.name}: este PDF é uma imagem e o leitor de OCR não carregou (precisa de internet na primeira vez). Tente de novo online.`);
+              continue;
+            }
+            sniffed.ocr = false;
+            sniffed.pages = textPages; // OCR indisponível: segue com o texto original
           }
         }
         sniffed.text = pagesToText(sniffed.pages);
       }
       const { bank, rows, error, meta, notice } = await parseFile(sniffed);
-      if (error) { line.textContent = `${file.name}: ${error}`; continue; }
+      if (error) { line.textContent = `${file.name}: ${error}${sniffed.kind === 'pdf' ? ` (${sniffed.pages.length} página(s), ${sniffed.text.length} caracteres lidos${sniffed.ocr ? ', por OCR' : ''})` : ''}`; continue; }
       if (notice && !rows.length) { line.textContent = `${file.name}: ${notice}`; continue; }
       if (!rows.length) { line.textContent = `${file.name}: não encontrei lançamentos${sniffed.kind === 'pdf' ? ` (banco: ${bank || 'não reconhecido'}; ${sniffed.pages.length} página(s), ${sniffed.text.split('\n').length} linhas lidas${sniffed.ocr ? ' por OCR' : ''})` : ''}.`; continue; }
 
