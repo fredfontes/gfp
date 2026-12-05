@@ -61,5 +61,29 @@
       <md-filled-button id="pwdOk">Abrir PDF</md-filled-button>
     </div>
   </md-dialog>
+  <md-dialog id="editDialog">
+    <div slot="headline">Editar cobrança</div>
+    <form slot="content" id="editForm" method="dialog" class="ed-content">
+      <div class="ed-top">
+        <button type="button" id="edIcon" class="ed-icon" aria-label="Alterar ícone"><span id="edIconView"></span><span class="ed-pencil material-symbols-outlined">edit</span></button>
+        <md-outlined-text-field id="edName" label="Nome / apelido" spellcheck="false"></md-outlined-text-field>
+      </div>
+      <p id="edOrig" class="md-typescale-body-small muted"></p>
+      <div id="edPicker" class="ed-picker" hidden></div>
+      <label class="ed-cat">
+        <span class="md-typescale-body-small">Categoria</span>
+        <span class="ed-cat-row">
+          <input id="edCat" list="edCats" autocomplete="off" spellcheck="false" placeholder="Escolha ou digite uma nova">
+          <button type="button" id="edAdd" class="ed-add" hidden aria-label="Adicionar nova categoria" title="Adicionar nova categoria"><span class="material-symbols-outlined">add</span></button>
+        </span>
+        <datalist id="edCats"></datalist>
+        <span id="edCatHint" class="md-typescale-body-small muted"></span>
+      </label>
+    </form>
+    <div slot="actions">
+      <md-text-button id="edCancel">Cancelar</md-text-button>
+      <md-filled-button id="edOk">Confirmar</md-filled-button>
+    </div>
+  </md-dialog>
 </body>
 </html>

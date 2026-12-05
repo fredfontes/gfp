@@ -7,20 +7,26 @@ import itau from './itau.js';
 import bb from './bb.js';
 import caixa from './caixa.js';
 import inter from './inter.js';
-// Próximos: santander, picpay
+import santander from './santander.js';
+// Próximo: picpay
 
-const parsers = [nubank, c6, bradescoAmazon, bradescoAmex, recargapay, mercadopago, itau, bb, caixa, inter];
+const parsers = [nubank, c6, bradescoAmazon, bradescoAmex, recargapay, mercadopago, itau, bb, caixa, inter, santander];
 
 // Cada parser devolve { rows, meta?, notice? }.
 // meta = { dueDate, statedTotal, sum, ok }: total declarado na fatura x soma dos lançamentos lidos.
-export async function parseFile(sniffed) {
+// Parser com maior nota de reconhecimento (ou null).
+export function pickParser(sniffed) {
   const scored = parsers
     .map(p => ({ p, score: p.detect(sniffed) }))
     .sort((a, b) => b.score - a.score);
-  if (!scored.length || scored[0].score < 0.5) {
+  return scored.length && scored[0].score >= 0.5 ? scored[0].p : null;
+}
+
+export async function parseFile(sniffed) {
+  const best = pickParser(sniffed);
+  if (!best) {
     return { bank: null, rows: [], error: 'Não reconheci este arquivo. Em breve, mais bancos.' };
   }
-  const best = scored[0].p;
   const out = await best.parse(sniffed);
   const rows = Array.isArray(out) ? out : out.rows;
   return { bank: best.label || best.bank, rows, meta: out.meta, notice: out.notice };

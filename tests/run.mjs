@@ -1,5 +1,6 @@
 // Testes rápidos, sem dependências: node tests/run.mjs
 // Todas as faturas aqui são SINTÉTICAS (dados inventados). Nunca coloque fatura real neste repositório.
+import { overrideKey, applyOverrides, buildOverride, mergeOverrides, allCategoryList, makeCategory, findCategoryByName } from '../js/overrides.js';
 import { readFileSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
@@ -7,6 +8,7 @@ import { parseBRL, parseDateBR, inferYear, splitInstallment, resolveDate } from 
 import { categorize, detectSubscriptions } from '../js/categories.js';
 import { pagesToText, isPasswordError } from '../js/pdf.js';
 import { parseFile } from '../js/parsers/index.js';
+import { guessDayMonth } from '../js/parsers/itau.js';
 import { brandFor } from '../js/brands.js';
 import { groupByCategory, invoiceStats, invoiceLabel, monthLabel, fmtDate } from '../js/report.js';
 
@@ -351,6 +353,66 @@ eq((await parseFile({ kind: 'csv', text: 'a,b\n1,2' })).bank, null, 'CSV desconh
   eq([r.meta.ok, r.meta.refDate], [true, '2026-10-10'], 'Inter: soma confere (467,62) e vencimento');
 }
 
+// ---- Itaú em imagem (OCR por colunas, sintético): data estragada recuperada, total conferido ----
+{
+  const t = s => ({ y: 0, text: s, items: [] });
+  const pg = lines => ({ lines: lines.map(t) });
+  const p = [
+    pg(['Vencimento: 02/12/2026', 'Emissão: 25/11/2026', 'Lançamentos atuais 400,00']),
+    pg([
+      'Itaú', 'Lançamentos: compras e saques', 'DATA ESTABELECIMENTO VALOR EM R$',
+      '30/10 LOJA UM 100,00', 'outros VOLTA REDONDA',
+      '14m LOJA DOIS 50,00', 'restaurante VOLTA REDONDA',
+      '2910 LOJA TRES 25,00',
+      '22/04 PARC*TESTE 08/12 60,00', 'Principal (R$ 40,00) + Juros (R$ 20,00)',
+      'Lançamentos internacionais', 'DATA ESTABELECIMENTO US$ R$',
+      '16/11 SERVICO EXTERIOR 100,00', '20,00 USD 20,00', 'Dólar de Conversão R$ 5,00',
+      'Repasse de IOF em R$ 5,00',
+      'Lançamentos: produtos e serviços', '10/10 PIX TESTE 02/09 60,00',
+      'O Total dos lançamentos atuais 400,00',
+      'Compras parceladas - próximas faturas', '22/04 PARC*TESTE 09/12 60,00',
+    ]),
+  ];
+  const r = await parseFile({ kind: 'pdf', pages: p, text: pagesToText(p) });
+  eq(r.bank, 'Itaú', 'Itaú OCR: reconhecido');
+  eq(r.rows.map(x => x.amount).sort((a, b) => a - b), [5, 25, 50, 60, 60, 100, 100], 'Itaú OCR: valores, IOF internacional e nada depois de "próximas faturas"');
+  eq(r.rows.find(x => x.desc === 'LOJA DOIS').date, '2026-11-14', 'Itaú OCR: "14m" = 14/11');
+  eq(r.rows.find(x => x.desc === 'LOJA TRES').date, '2026-10-29', 'Itaú OCR: "2910" = 29/10');
+  eq(r.meta.ok, true, 'Itaú OCR: soma confere com o total declarado (400,00)');
+}
+{
+  eq([guessDayMonth('24N0', null), guessDayMonth('191', null), guessDayMonth('250', null), guessDayMonth('0111', null), guessDayMonth('vm', null)],
+    [{ day: 24, mo: 10 }, { day: 19, mo: 11 }, { day: 25, mo: 10 }, { day: 1, mo: 11 }, null], 'guessDayMonth');
+}
+
+// ---- Santander (sintético, texto de OCR em colunas) ----
+{
+  const t = s => ({ y: 0, text: s, items: [] });
+  const p = [{ lines: [t('Santander'), t('Total a Pagar Vencimento Seu limite é'), t('R$ 2.000,00 16/11/2026 R$49.530,00')] },
+    { lines: [
+      t('Detalhamento da Fatura'),
+      t('Pagamento e Demais Créditos'),
+      t('10/10 PAGAMENTO DE FATURA-INTERNET -2.472,05'),
+      t('Parcelamentos'),
+      t('(D 11/06 LOJA TESTE 05/06 49,99'),
+      t('Despesas'),
+      t('09/11 ANUIDADE DIFERENCIADA 04/12 0,00'),
+      t('14/10 CAFE TESTE 150,01'),
+      t('VALOR TOTAL 200,00 0,00'),
+      t('(D 11/02 PILATES TESTE 09/12 1.800,00'),
+      t('(=) Saldo Desta Fatura 2.000,00'),
+      t('09/10/26 a 09/11/26 Esta Fatura R$ 2.000,00'),
+    ] }];
+  const r = await parseFile({ kind: 'pdf', pages: p, text: pagesToText(p) });
+  eq(r.bank, 'Santander', 'Santander: reconhecido');
+  eq(brief(r.rows), [
+    ['2026-06-11', 49.99, '5/6', 'LOJA TESTE'],
+    ['2026-10-14', 150.01, null, 'CAFE TESTE'],
+    ['2026-02-11', 1800, '9/12', 'PILATES TESTE'],
+  ], 'Santander: parcela com data original; pagamento, anuidade zerada e cabeçalhos fora');
+  eq(r.meta.ok, true, 'Santander: soma confere (2.000,00)');
+}
+
 // ---- PDF com senha ----
 eq([isPasswordError({ name: 'PasswordException', code: 1 }), isPasswordError(new Error('x')), isPasswordError(null)], [true, false, false], 'isPasswordError');
 
@@ -375,6 +437,24 @@ eq([isPasswordError({ name: 'PasswordException', code: 1 }), isPasswordError(new
   const st = invoiceStats(rows);
   eq([st.get('a').count, st.get('a').total], [2, 40], 'invoiceStats');
   eq(invoiceLabel({ bank: 'Nubank', refDate: '2026-10-28' }), 'Nubank · out/2026', 'invoiceLabel');
+}
+
+// ---------- Edições (overrides) ----------
+{
+  eq(overrideKey('Padaria  Zé'), overrideKey('PADARIA ZE'), 'overrideKey ignora acento, caixa e espaços');
+  const cats = allCategoryList([makeCategory('Pets e Vet')]);
+  eq(findCategoryByName(cats, 'pets e vet')?.id, 'c-pets-e-vet', 'findCategoryByName');
+  eq(findCategoryByName(cats, 'inexistente'), null, 'categoria inexistente = null');
+  eq(buildOverride('LOJA X', 'compras', { name: 'LOJA X', category: 'compras', icon: '' }), null, 'tudo padrão = sem edição');
+  const o = buildOverride('LOJA X', 'compras', { name: 'Minha loja', category: 'lazer', icon: 'redeem' });
+  eq([o.key, o.defaultName, o.name, o.category, o.icon], ['LOJA X', 'LOJA X', 'Minha loja', 'lazer', 'redeem'], 'buildOverride');
+  const m = mergeOverrides([{ key: 'LOJA X', name: 'Padrão' }], [o]);
+  eq(m.get('LOJA X').name, 'Minha loja', 'edição da pessoa vence o padrão');
+  const out = applyOverrides([{ desc: 'Loja  X', cat: 'compras' }, { desc: 'Outra', cat: 'compras' }], m, new Set(['compras', 'lazer']));
+  eq([out[0].name, out[0].cat, out[0].icon, out[0].edited, out[0].desc], ['Minha loja', 'lazer', 'redeem', true, 'Loja  X'], 'applyOverrides aplica e preserva desc');
+  eq([out[1].name, out[1].cat, out[1].edited], ['Outra', 'compras', false], 'sem edição fica igual');
+  const bad = applyOverrides([{ desc: 'LOJA X', cat: 'compras' }], m, new Set(['compras']));
+  eq(bad[0].cat, 'compras', 'categoria inválida é ignorada');
 }
 
 console.log(failed ? `\n${failed} teste(s) falharam` : '\nTodos os testes passaram');

@@ -7,7 +7,7 @@ Tudo roda no navegador: nenhum arquivo é enviado a servidor. Os dados ficam no 
 - App estático (GitHub Pages), instalável como PWA
 - Material 3 (Material Web via esm.run)
 - Detecção automática do tipo de arquivo e do banco
-- Versão atual: 0.09
+- Versão atual: 0.10
 
 ## Suporte por banco
 
@@ -24,12 +24,12 @@ Legenda: **Funcional** = validado com fatura real, soma confere com o total; **P
 | RecargaPay | PDF | Funcional |
 | Mercado Pago | PDF (fatura detalhada) | Funcional |
 | Mercado Pago | PDF (só boleto) | Sem lançamentos: o app avisa e pede a fatura detalhada |
-| Itaú | PDF | Funcional (testado com uma fatura real de um único lançamento; faturas com várias seções, como internacionais, ainda não vistas) |
+| Itaú | PDF (texto, gerado no app) e PDF imagem (e-mail, via OCR) | Funcional; no OCR a data de alguns lançamentos pode ficar aproximada (a tela avisa) e a conferência do total sinaliza diferenças |
+| Santander | PDF imagem (via OCR) | Funcional (OCR por colunas; conferido com o total da fatura) |
 | Banco do Brasil (Ourocard) | PDF | Funcional |
 | Caixa | PDF | Funcional |
 | Inter | PDF (imagem, via OCR) | Parser validado com fatura real (soma confere) usando OCR no computador; a leitura por OCR dentro do navegador (tesseract.js) ainda **não foi testada**. O PDF do Inter é só imagem; na primeira vez o app baixa o leitor de OCR (alguns MB, precisa de internet). Se o OCR errar uma linha, a soma não bate e o app avisa |
-| Itaú, Banco do Brasil, Caixa, Inter | CSV / OFX | Planejado |
-| Santander | PDF / CSV | Planejado |
+| Itaú, Banco do Brasil, Caixa, Inter, Santander | CSV / OFX | Planejado |
 | PicPay | PDF / CSV | Planejado |
 
 **Ao criar um parser novo, atualize esta tabela.**
@@ -73,3 +73,11 @@ comentários de código: use exemplos inventados.
 
 - Se o PDF tiver senha, o app abre uma janela pedindo a senha. Ela é usada só para abrir aquele arquivo, fica apenas na memória e nunca é salva. Senha errada reabre a janela com aviso; cancelar pula o arquivo.
 - Enquanto o app lê (principalmente o OCR do Inter), a linha de status mostra uma ampulheta animada.
+
+## Editar cobranças (0.10)
+
+Clique numa linha de lançamento para selecioná-la; aparece um lápis ao lado do valor. No modal você muda o
+nome/apelido, a categoria (lista com as existentes; digitando uma nova aparece o **+** para criá-la) e o ícone.
+O nome original da fatura nunca é alterado: a edição fica guardada à parte e vale para toda fatura futura com o
+mesmo nome. As edições entram no backup (versão 3). `data/defaults.json` traz edições padrão do projeto
+(as suas prevalecem). Não coloque ali dados pessoais: o repositório é público.

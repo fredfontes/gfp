@@ -1,15 +1,24 @@
 import { sniff } from './detect.js';
-import { parseFile } from './parsers/index.js';
+import { parseFile, pickParser } from './parsers/index.js';
 import { extractPages, pagesToText, hasText, ocrPages, isPasswordError } from './pdf.js';
 import { detectSubscriptions, CATEGORIES } from './categories.js';
-import { saveTx, allTx, allRules, allInvoices, saveInvoice, deleteInvoice, clearAll, exportBackup, importBackup } from './db.js';
+import { saveTx, allTx, allRules, allInvoices, saveInvoice, deleteInvoice, clearAll, exportBackup, importBackup, allOverrides, saveOverride, deleteOverride, allCategories, saveCategory } from './db.js';
 import { brandFor } from './brands.js';
 import { categorizeAll, groupByCategory, invoiceStats, invoiceLabel, fmtDate } from './report.js';
 import { sumRows } from './normalize.js';
+import { overrideKey, applyOverrides, buildOverride, mergeOverrides, allCategoryList, makeCategory, findCategoryByName } from './overrides.js';
 
 const $ = id => document.getElementById(id);
 const brl = n => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const catById = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
+let catById = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
+// Estado da tela: lançamentos já com edições aplicadas, lista de categorias e edições (para o modal)
+let view = { rows: [], cats: CATEGORIES, overrides: new Map() };
+let selectedId = null;
+
+// Padrões que acompanham o projeto (data/defaults.json): edições e categorias; as da pessoa vencem.
+let defaultsPromise;
+const loadDefaults = () => (defaultsPromise ||= fetch('./data/defaults.json').then(r => (r.ok ? r.json() : null)).catch(() => null)
+  .then(d => ({ overrides: (d && d.overrides) || [], categories: (d && d.categories) || [] })));
 const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
@@ -21,8 +30,12 @@ async function sha256(buf) {
   return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-// Logo da empresa (SVG embutido, sem requisição externa) ou, se não houver, o ícone da categoria.
-function logoHtml(desc, cat) {
+// Logo da empresa (SVG embutido, sem requisição externa); se a pessoa escolheu um ícone, ele vale; senão, o ícone da categoria.
+function logoHtml(desc, cat, icon) {
+  const c = catById[cat] || catById.outros;
+  if (icon) {
+    return `<span class="logo logo-cat" style="--c:${c.color}"><span class="material-symbols-outlined">${escapeHtml(icon)}</span></span>`;
+  }
   const b = brandFor(desc);
   if (b && b.d) {
     return `<span class="logo" style="background:${b.bg}" title="${escapeHtml(b.name)}"><svg viewBox="${b.vb}" aria-hidden="true"><path fill="${b.fg}" d="${b.d}"/></svg></span>`;
@@ -30,10 +43,8 @@ function logoHtml(desc, cat) {
   if (b) {
     return `<span class="logo logo-txt" style="background:${b.bg};color:${b.fg}" title="${escapeHtml(b.name)}">${escapeHtml(b.init)}</span>`;
   }
-  const c = catById[cat];
   return `<span class="logo logo-cat" style="--c:${c.color}" title="${escapeHtml(c.name)}"><span class="material-symbols-outlined">${c.icon}</span></span>`;
 }
-
 
 // Linha de status; `busy` mostra a ampulheta animada (leitura demorada, como o OCR).
 function setLine(line, text, busy = false) {
@@ -105,7 +116,13 @@ async function handleFiles(files) {
           // PDF só de imagem (ex.: Inter): lê por OCR, no próprio navegador
           setLine(line, `${file.name}: PDF em imagem, lendo por OCR (pode levar cerca de um minuto)...`, true);
           try {
-            sniffed.pages = await ocrPages(sniffed.buf, (p, n) => setLine(line, `${file.name}: OCR, página ${p} de ${n}...`, true), undefined, opened.password);
+            const progress = (p, n) => setLine(line, `${file.name}: OCR, página ${p} de ${n}...`, true);
+            sniffed.pages = await ocrPages(sniffed.buf, progress, undefined, opened.password);
+            // Faturas em duas colunas (Itaú, Santander): relê em colunas e com mais resolução
+            const hint = pickParser({ ...sniffed, text: pagesToText(sniffed.pages) });
+            if (hint && hint.ocrSplits) {
+              sniffed.pages = await ocrPages(sniffed.buf, (p, n) => setLine(line, `${file.name}: OCR em colunas, página ${p} de ${n}...`, true), undefined, opened.password, { splits: hint.ocrSplits });
+            }
           } catch (e) {
             console.error(e);
             setLine(line, `${file.name}: este PDF é uma imagem e o leitor de OCR não carregou (precisa de internet na primeira vez). Tente de novo online.`);
@@ -142,7 +159,7 @@ async function handleFiles(files) {
 }
 
 async function render() {
-  const [tx, userRules, invoices] = await Promise.all([allTx(), allRules(), allInvoices()]);
+  const [tx, userRules, invoices, userOv, userCats, defaults] = await Promise.all([allTx(), allRules(), allInvoices(), allOverrides(), allCategories(), loadDefaults()]);
   const stats = invoiceStats(tx);
 
   // Fatura cujos lançamentos foram todos sobrescritos por outra some sozinha
@@ -153,7 +170,12 @@ async function render() {
   }
   live.sort((a, b) => (b.refDate || '').localeCompare(a.refDate || '') || a.bank.localeCompare(b.bank));
 
-  const rows = categorizeAll(tx, userRules);
+  const cats = allCategoryList([...defaults.categories, ...userCats]);
+  catById = Object.fromEntries(cats.map(c => [c.id, c]));
+  const overrides = mergeOverrides(defaults.overrides, userOv);
+  const categorized = categorizeAll(tx, userRules).map(r => ({ ...r, autoCat: r.cat }));
+  const rows = applyOverrides(categorized, overrides, new Set(cats.map(c => c.id)));
+  view = { rows, cats, overrides };
   if (!rows.length) {
     for (const id of ['invoices', 'summary', 'subs']) $(id).innerHTML = '';
     return;
@@ -183,17 +205,18 @@ async function render() {
         `<summary><span class="logo logo-cat"><span class="material-symbols-outlined">${c.icon}</span></span>` +
         `<span class="cat-main"><span class="cat-name">${escapeHtml(c.name)}</span><span class="bar"><i style="width:${pct.toFixed(1)}%"></i></span></span>` +
         `<span class="cat-val">${brl(g.total)}<small>${pct.toFixed(0)}% · ${g.items.length}</small></span></summary>` +
-        `<div class="cat-items">` + g.items.map(r => `<div class="tx">${logoHtml(r.desc, r.cat)}<span class="tx-main"><span class="tx-desc">${escapeHtml(r.desc)}</span>` +
+        `<div class="cat-items">` + g.items.map(r => `<div class="tx${r.id === selectedId ? ' selected' : ''}" data-id="${escapeHtml(r.id)}" tabindex="0" role="button" aria-pressed="${r.id === selectedId}">${logoHtml(r.desc, r.cat, r.icon)}<span class="tx-main"><span class="tx-desc"${r.edited ? ` title="Nome original: ${escapeHtml(r.desc)}"` : ''}>${escapeHtml(r.name)}</span>` +
           `<small>${fmtDate(r.date)}${r.installment ? ` · parcela ${r.installment.n}/${r.installment.total}` : ''} · ${escapeHtml(r.bank)}</small></span>` +
-          `<span class="tx-val${r.amount < 0 ? ' neg' : ''}">${brl(r.amount)}</span></div>`).join('') +
+          `<span class="tx-val${r.amount < 0 ? ' neg' : ''}">${brl(r.amount)}</span>` +
+          `<button class="tx-edit" type="button" tabindex="${r.id === selectedId ? 0 : -1}" aria-label="Editar cobrança"><span class="material-symbols-outlined">edit</span></button></div>`).join('') +
         `</div></details>`;
     }).join('') + '</div>';
 
   // Assinaturas detectadas
-  const subs = detectSubscriptions(rows);
+  const subs = detectSubscriptions(categorized);
   $('subs').innerHTML = subs.length
     ? `<div class="card"><h3 class="md-typescale-title-medium">Assinaturas detectadas: ${brl(subs.reduce((s, x) => s + x.monthly, 0))}/mês</h3>` +
-      subs.map(s => `<div class="tx">${logoHtml(s.name, 'assinaturas')}<span class="tx-main"><span class="tx-desc">${escapeHtml(s.name)}</span><small>${s.months} meses</small></span><span class="tx-val">${brl(s.monthly)}</span></div>`).join('') + '</div>'
+      subs.map(s => { const o = overrides.get(overrideKey(s.name)); return `<div class="tx">${logoHtml(s.name, 'assinaturas', o && o.icon)}<span class="tx-main"><span class="tx-desc">${escapeHtml((o && o.name) || s.name)}</span><small>${s.months} meses</small></span><span class="tx-val">${brl(s.monthly)}</span></div>`; }).join('') + '</div>'
     : '';
 }
 
@@ -203,6 +226,120 @@ $('summary').addEventListener('toggle', ev => {
   if (!d.dataset || !d.dataset.cat) return;
   if (d.open) openCats.add(d.dataset.cat); else openCats.delete(d.dataset.cat);
 }, true);
+
+// ---------- Edição de cobrança (modal) ----------
+const ICONS = ['shopping_cart', 'restaurant', 'local_cafe', 'fastfood', 'local_bar', 'local_grocery_store', 'storefront', 'shopping_bag',
+  'checkroom', 'directions_car', 'local_gas_station', 'directions_bus', 'flight', 'hotel', 'two_wheeler', 'local_parking',
+  'home', 'bolt', 'water_drop', 'wifi', 'smartphone', 'tv', 'movie', 'music_note', 'sports_esports', 'fitness_center',
+  'local_pharmacy', 'medication', 'health_and_safety', 'school', 'menu_book', 'pets', 'child_care', 'redeem', 'celebration', 'savings',
+  'account_balance', 'receipt_long', 'subscriptions', 'credit_card', 'payments', 'build', 'construction', 'content_cut', 'spa', 'beach_access',
+  'work', 'computer', 'cloud', 'label'];
+let editing = null;
+
+const catOptions = () => view.cats.map(c => `<option value="${escapeHtml(c.name)}"></option>`).join('');
+
+function paintEditIcon() {
+  const r = editing.row;
+  const cat = view.cats.find(c => c.id === editing.catId) || catById[r.autoCat] || catById.outros;
+  const prev = catById;
+  catById = Object.fromEntries(view.cats.map(c => [c.id, c]));
+  $('edIconView').innerHTML = logoHtml(r.desc, cat.id, editing.icon);
+  catById = prev;
+}
+
+function paintPicker() {
+  $('edPicker').innerHTML = `<button type="button" class="ed-pick ed-pick-default" data-icon="" aria-pressed="${!editing.icon}" title="Ícone padrão">padrão</button>` +
+    ICONS.map(i => `<button type="button" class="ed-pick" data-icon="${i}" aria-pressed="${editing.icon === i}" title="${i.replace(/_/g, ' ')}"><span class="material-symbols-outlined">${i}</span></button>`).join('');
+}
+
+// Mostra o "+" só quando o texto digitado não existe na lista
+function syncCatField() {
+  const txt = $('edCat').value.trim();
+  const found = findCategoryByName(view.cats, txt);
+  $('edAdd').hidden = !txt || !!found;
+  $('edCatHint').textContent = !txt ? `Automática: ${(catById[editing.row.autoCat] || {}).name || ''}` : found ? '' : 'Categoria nova: toque no + (ou confirme) para criá-la.';
+  if (found) editing.catId = found.id;
+}
+
+function openEdit(id) {
+  const row = view.rows.find(r => r.id === id);
+  if (!row) return;
+  const cur = view.cats.find(c => c.id === row.cat);
+  editing = { row, icon: row.icon || '', catId: row.cat };
+  $('edName').value = row.name;
+  $('edOrig').textContent = `Nome original na fatura: ${row.desc}`;
+  $('edCats').innerHTML = catOptions();
+  $('edCat').value = cur ? cur.name : '';
+  $('edPicker').hidden = true;
+  paintEditIcon();
+  syncCatField();
+  $('editDialog').show();
+}
+
+async function confirmEdit() {
+  if (!editing) return;
+  const { row } = editing;
+  const txt = $('edCat').value.trim();
+  let catId = row.autoCat;
+  if (txt) {
+    let c = findCategoryByName(view.cats, txt);
+    if (!c) { c = makeCategory(txt); await saveCategory(c); }
+    catId = c.id;
+  }
+  const rec = buildOverride(row.desc, row.autoCat, { name: $('edName').value, category: catId, icon: editing.icon });
+  if (rec) await saveOverride(rec); else await deleteOverride(overrideKey(row.desc));
+  editing = null;
+  $('editDialog').close('ok');
+  await render();
+}
+
+(function wireEditDialog() {
+  $('edIcon').addEventListener('click', () => { $('edPicker').hidden = !$('edPicker').hidden; if (!$('edPicker').hidden) paintPicker(); });
+  $('edPicker').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-icon]');
+    if (!b) return;
+    editing.icon = b.dataset.icon;
+    paintPicker(); paintEditIcon();
+  });
+  $('edCat').addEventListener('input', syncCatField);
+  $('edAdd').addEventListener('click', async () => {
+    const txt = $('edCat').value.trim();
+    if (!txt || findCategoryByName(view.cats, txt)) return;
+    const c = makeCategory(txt);
+    await saveCategory(c);
+    view.cats = allCategoryList([...view.cats.filter(x => x.custom), c]);
+    editing.catId = c.id;
+    $('edCats').innerHTML = catOptions();
+    $('edCat').value = c.name;
+    syncCatField(); paintEditIcon();
+  });
+  $('edName').addEventListener('keydown', ev => { if (ev.key === 'Enter') confirmEdit(); });
+  $('edOk').addEventListener('click', confirmEdit);
+  $('edCancel').addEventListener('click', () => { editing = null; $('editDialog').close('cancel'); });
+})();
+
+// Seleção da linha: clique seleciona (e desmarca a anterior); o lápis abre o modal
+function selectRow(el) {
+  const id = el.dataset.id;
+  selectedId = selectedId === id ? null : id;
+  document.querySelectorAll('#summary .tx').forEach(t => {
+    const on = t.dataset.id === selectedId;
+    t.classList.toggle('selected', on);
+    t.setAttribute('aria-pressed', on);
+    const b = t.querySelector('.tx-edit');
+    if (b) b.tabIndex = on ? 0 : -1;
+  });
+}
+$('summary').addEventListener('click', ev => {
+  const row = ev.target.closest('.tx[data-id]');
+  if (!row) return;
+  if (ev.target.closest('.tx-edit')) { openEdit(row.dataset.id); return; }
+  selectRow(row);
+});
+$('summary').addEventListener('keydown', ev => {
+  const row = ev.target.closest('.tx[data-id]');
+  if (row && ev.target === row && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); selectRow(row); }
+});
 
 // Remover fatura (pílula)
 $('invoices').addEventListener('click', async ev => {
